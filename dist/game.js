@@ -1,10 +1,10 @@
 ﻿"use strict";
 
 const rooms = [
-  {name:"화장실", topic:"국제 사회의 특성", file:"6-1", icon:"🫧", color:"#8ee5c7", ghost:"거품이", prop:"🫧", hurry:"뽀글! 거울이 김으로 가득 차기 전에 교과서에서 단서를 찾아봐!"},
-  {name:"교실", topic:"국제 사회 행위 주체", file:"6-1", icon:"✎", color:"#b6aaff", ghost:"분필이", prop:"✏️", hurry:"똑똑! 분필이 다 닳기 전에 교과서에서 단서를 찾아 줄래?"},
-  {name:"강당", topic:"지구상의 지리적 문제", file:"12-1", icon:"♫", color:"#f5c484", ghost:"메아리", prop:"🎵", hurry:"둥, 둥! 강당의 메아리가 너를 기다려. 교과서를 한 번 더 살펴봐!"},
-  {name:"식당", topic:"우리나라의 국가 간 갈등 문제", file:"6-3", icon:"♨", color:"#ffaec5", ghost:"찜콩이", prop:"🍙", hurry:"보글보글! 주먹밥이 식어 간다. 교과서를 보고 마지막 단서를 찾자!"}
+  {name:"화장실", topic:"국제 사회의 특성", file:"6-1", icon:"▦", color:"#8ee5c7", ghost:"거울 속 그림자", prop:"▦", hurry:"거울 안쪽에서 물방울이 떨어진다. 아직 풀지 못한 단서는 교과서에 있어."},
+  {name:"교실", topic:"국제 사회 행위 주체", file:"6-1", icon:"▤", color:"#b6aaff", ghost:"빈 교탁의 감시자", prop:"▤", hurry:"아무도 없는 칠판에서 분필 소리가 난다. 교과서를 다시 펼쳐 봐."},
+  {name:"강당", topic:"지구상의 지리적 문제", file:"12-1", icon:"▧", color:"#f5c484", ghost:"무대 뒤 메아리", prop:"▧", hurry:"꺼진 스피커에서 발소리가 울린다. 교과서에 이 문제를 풀 단서가 있어."},
+  {name:"식당", topic:"우리나라의 국가 간 갈등 문제", file:"6-3", icon:"▩", color:"#ffaec5", ghost:"배식구의 망령", prop:"▩", hurry:"텅 빈 배식구 너머에서 식판이 끌리는 소리가 난다. 교과서에서 남은 단서를 찾아."}
 ];
 
 const $ = id => document.getElementById(id);
@@ -12,6 +12,7 @@ const start = $("start");
 const game = $("game");
 const finish = $("finish");
 const dialog = $("encounter");
+const quiz = $("quiz");
 const answerForm = $("answer-form");
 const timer = $("timer");
 const hintList = $("hint-list");
@@ -27,19 +28,41 @@ let expired = false;
 let deadline = 0;
 let ticker = null;
 let encounterKind = "";
+let questionStarted = false;
+let locations = [];
 
 const room = () => rooms[roomIndex];
 const question = () => questions[roomIndex][questionIndex];
 
-rooms.forEach((entry, index) => {
-  const item = document.createElement("li");
-  item.style.setProperty("--room", entry.color);
-  item.innerHTML = '<span class="room-symbol" aria-hidden="true"></span><div><b></b><small></small></div><span class="ordinal"></span>';
-  item.querySelector(".room-symbol").textContent = entry.icon;
-  item.querySelector("b").textContent = entry.name;
-  item.querySelector("small").textContent = entry.topic;
-  item.querySelector(".ordinal").textContent = String(index + 1).padStart(2,"0");
-  $("route").append(item);
+function mapRoom(index) {
+  const entry = rooms[index];
+  const cell = document.createElement("div");
+  cell.className = "floor-room";
+  cell.style.setProperty("--room", entry.color);
+  cell.innerHTML = '<span class="floor-symbol" aria-hidden="true"></span><div><b></b><small></small></div><span class="ordinal"></span>';
+  cell.querySelector(".floor-symbol").textContent = entry.icon;
+  cell.querySelector("b").textContent = entry.name;
+  cell.querySelector("small").textContent = entry.topic;
+  cell.querySelector(".ordinal").textContent = String(index+1).padStart(2,"0");
+  return cell;
+}
+
+function extraRoom(name) {
+  const cell = document.createElement("div");
+  cell.className = "floor-extra";
+  cell.textContent = name;
+  return cell;
+}
+
+$("upper").append(mapRoom(0), extraRoom("계단"), mapRoom(1));
+$("lower").append(mapRoom(3), extraRoom("현관 홀"), mapRoom(2));
+rooms.forEach((entry,index) => {
+  const step = document.createElement("li");
+  step.style.setProperty("--room",entry.color);
+  const count = document.createElement("span");
+  count.textContent = String(index+1).padStart(2,"0");
+  step.append(count,entry.name);
+  $("route").append(step);
 });
 
 function switchScreen(screen) {
@@ -53,7 +76,7 @@ function renderRoom() {
   $("room-index").textContent = "탈출 경로 " + (roomIndex + 1) + " / " + rooms.length;
   $("room-name").textContent = entry.name;
   $("room-topic").textContent = entry.topic;
-  $("scene-icon").textContent = entry.icon;
+  locations = paintRoom($("room-canvas"), roomIndex);
   const route = $("mini-route");
   route.replaceChildren();
   rooms.forEach((destination, index) => {
@@ -66,6 +89,59 @@ function renderRoom() {
     }
     route.append(item);
   });
+}
+
+function renderTargets(focusTarget = false) {
+  const container = $("hotspots");
+  const fixtures = scenes[roomIndex].fixtures;
+  container.replaceChildren();
+  let target;
+  fixtures.forEach(([name],index) => {
+    const button = document.createElement("button");
+    button.className = "hotspot";
+    button.type = "button";
+    button.style.left = locations[index].x + "%";
+    button.style.top = locations[index].y + "%";
+    button.title = name;
+    const badge = document.createElement("span");
+    const solved = index < questionIndex;
+    const active = index === questionIndex;
+    badge.textContent = solved ? "✓" : String(index+1).padStart(2,"0");
+    button.append(badge);
+    button.setAttribute("aria-label", name + (solved ? " · 해결 완료" : active ? " · 조사할 물건" : " · 잠김"));
+    if (solved) button.setAttribute("aria-pressed", "true");
+    if (active) {
+      button.classList.add("active");
+      target = button;
+    }
+    button.addEventListener("click", () => {
+      if (!active) {
+        $("explore-message").textContent = solved ? "이미 해결한 단서입니다." : "먼저 빛나는 물건을 조사하세요.";
+        return;
+      }
+      if (dialog.open || quiz.open) return;
+      $("explore-message").textContent = "빛나는 물건을 클릭해 단서를 조사하세요.";
+      openQuestion();
+    });
+    container.append(button);
+  });
+  $("target-label").textContent = "조사할 물건 · " + fixtures[questionIndex][0];
+  $("total").textContent = "전체 해결 " + (roomIndex * 10 + questionIndex) + " / 40";
+  $("explore-message").textContent = "빛나는 물건을 클릭해 단서를 조사하세요.";
+  if (focusTarget) target?.focus({preventScroll:true});
+}
+
+function openQuestion() {
+  if (!questionStarted) {
+    renderQuestion();
+    questionStarted = true;
+    deadline = Date.now() + 180000;
+    clearInterval(ticker);
+    tick();
+    ticker = setInterval(tick, 200);
+  }
+  quiz.showModal();
+  $("prompt").focus({preventScroll:true});
 }
 
 function shuffled(values) {
@@ -91,6 +167,8 @@ function renderQuestion() {
   $("total").textContent = "전체 해결 " + (roomIndex * 10 + questionIndex) + " / 40";
   $("source").textContent = "📖 교과서 " + q.page + "쪽 · 첨부 자료 " + room().file;
   $("question-type").textContent = q.choices ? "5지선다" : "주관식 · 핵심 용어";
+  $("example").hidden = !q.example;
+  $("example-text").textContent = q.example ?? "";
   $("prompt").textContent = q.prompt;
   if (q.choices) {
     shuffled([q.answer, ...q.choices]).forEach((choice, index) => {
@@ -120,11 +198,6 @@ function renderQuestion() {
     input.setAttribute("aria-label", "주관식 답안");
     fields.append(input);
   }
-  $("prompt").focus({preventScroll:true});
-  deadline = Date.now() + 180000;
-  clearInterval(ticker);
-  tick();
-  ticker = setInterval(tick, 200);
 }
 
 function tick() {
@@ -134,12 +207,14 @@ function tick() {
   if (seconds === 0 && !expired && !answered) {
     expired = true;
     clearInterval(ticker);
-    showGhost("timeout", "똑똑! 3분이 지났어", room().hurry, "계속 풀기");
+    showGhost("timeout", "3분이 지났어", room().hurry, "계속 풀기");
   }
 }
 
 function showGhost(kind, title, message, action) {
   encounterKind = kind;
+  dialog.dataset.kind = kind;
+  dialog.dataset.room = String(roomIndex);
   $("ghost-name").textContent = room().ghost;
   $("ghost-prop").textContent = room().prop;
   $("encounter-title").textContent = title;
@@ -166,13 +241,14 @@ $("join").addEventListener("submit", event => {
   roomIndex = 0;
   questionIndex = 0;
   switchScreen(game);
+  questionStarted = false;
   renderRoom();
-  renderQuestion();
+  renderTargets(true);
 });
 
 answerForm.addEventListener("submit", event => {
   event.preventDefault();
-  if (answered || dialog.open) return;
+  if (!questionStarted || answered || dialog.open || !quiz.open) return;
   if (!expired && Date.now() >= deadline) {
     tick();
     return;
@@ -203,17 +279,21 @@ answerForm.addEventListener("submit", event => {
   $("progress").value = solved;
   $("total").textContent = "전체 해결 " + (roomIndex * 10 + solved) + " / 40";
   const roomDone = solved === questions[roomIndex].length;
-  const action = roomDone ? (roomIndex === rooms.length - 1 ? "학교 탈출" : rooms[roomIndex + 1].name + " 입장") : "다음 문제";
+  const action = roomDone ? (roomIndex === rooms.length - 1 ? "학교 탈출" : rooms[roomIndex + 1].name + " 입장") : "방으로 돌아가기";
   showGhost("correct", roomDone ? "정답! 잠긴 문이 열렸어" : "정답! 단서를 찾았어", "정답 · " + q.answer + "\n" + q.explain, action);
 });
 
 dialog.addEventListener("cancel", event => event.preventDefault());
+$("close-quiz").addEventListener("click", () => quiz.close());
 $("ack").addEventListener("click", () => {
   dialog.close();
   if (encounterKind === "timeout") {
+    if (!quiz.open) openQuestion();
     fields.querySelector("input")?.focus();
     return;
   }
+  quiz.close();
+  questionStarted = false;
   questionIndex++;
   if (questionIndex === questions[roomIndex].length) {
     roomIndex++;
@@ -227,7 +307,7 @@ $("ack").addEventListener("click", () => {
     renderRoom();
     window.scrollTo(0,0);
   }
-  renderQuestion();
+  renderTargets(true);
 });
 
 $("restart").addEventListener("click", () => {
