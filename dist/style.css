@@ -55,5 +55,3 @@ dialog{color:var(--text);background:#111c30;border:2px solid var(--line);padding
 .map-head,.map-foot,.stage-hud{background:linear-gradient(115deg,#161f34,#201d33)}
 @media(max-width:550px){.painted-map .floor-room{padding:4px 5px;gap:3px}.painted-map .floor-room b,.painted-map .floor-room .ordinal,.map-gate{font-size:.72rem}.painted-map .floor-room .ordinal{padding:2px}}
 
-.account{margin-bottom:8px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}.account p{margin:0;max-width:260px;color:var(--muted);font-size:.86rem}#save-status:empty{display:none}#save-status{margin-top:6px}
-
