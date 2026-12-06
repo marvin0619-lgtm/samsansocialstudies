@@ -29,3 +29,9 @@ dialog{color:var(--text);background:#111c30;border:2px solid var(--line);padding
 #encounter[data-room="2"] .ghost{width:140px;clip-path:polygon(11% 8%,32% 8%,32% 0,68% 0,68% 8%,89% 8%,89% 26%,100% 30%,100% 61%,86% 69%,86% 93%,70% 83%,55% 100%,41% 85%,25% 92%,25% 76%,0 61%,0 30%,11% 27%)}#encounter[data-room="2"] .eye.left{left:37px}#encounter[data-room="2"] .eye.right{right:37px}#encounter[data-room="2"] .mouth{left:57px}
 #encounter[data-room="3"] .ghost::before{content:"";position:absolute;inset:13px 12px auto;height:18px;border-top:5px solid #20233b;background:#672f4b99}
 
+.stage-view canvas{touch-action:none;cursor:crosshair}.stage-view canvas:active{cursor:grabbing}
+.stage{border-color:#4b5b7e;box-shadow:0 6px 0 #070d1d,0 18px 45px #080a1bab}
+.scene-clock,.direction{border-radius:7px;background:#0b1330d8;box-shadow:0 4px 14px #02091d51}.scene-clock{color:#ffd6bf}
+.controls p b{color:#e4eeff}.controls p span{padding:0 5px;color:#7791b0}.move-pad{grid-template-columns:repeat(2,45px)}.move-pad button{border-radius:6px}
+@media(max-width:650px){.scene-clock,.direction{border-radius:4px}.controls p span{padding:0 2px}.move-pad{grid-template-columns:repeat(2,38px)}}
+

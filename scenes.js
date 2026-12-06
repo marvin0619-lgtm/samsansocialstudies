@@ -1,186 +1,271 @@
-﻿"use strict";
-
-const scenes = [
-  {
-    wall:"#33575e", floor:"#385b61", light:"#73ead8", trim:"#507881",
-    fixtures:[
-      ["파란 비누","bottle",0,0,"#60dcde"],["양치 컵","bottle",1,0,"#ed986b"],["깨진 거울","mirror",2,0,"#a7d7e4"],["휴지 상자","crate",3,0,"#e1c4a2"],["물비누 통","bottle",4,0,"#a58dde"],
-      ["걸레 양동이","bucket",0,1,"#598bd4"],["세면대 수도꼭지","sink",1,1,"#afc8cd"],["청소 표지판","sign",2,1,"#edc56c"],["타일 공구함","crate",3,1,"#be8063"],["비상 손전등","torch",4,1,"#6ed9b2"]
-    ]
-  },
-  {
-    wall:"#465070", floor:"#4d4563", light:"#c3b7ff", trim:"#646685",
-    fixtures:[
-      ["사회 교과서","book",0,0,"#93a9fb"],["분필 상자","crate",1,0,"#eee8cb"],["세계 지구본","ball",2,0,"#73bbdd"],["연필통","bottle",3,0,"#db8fa4"],["교탁의 종","bell",4,0,"#ecc582"],
-      ["학생 책가방","crate",0,1,"#7a9ee4"],["공책 더미","book",1,1,"#c788ca"],["출석부","book",2,1,"#8bc6ac"],["모래시계","bottle",3,1,"#e3ad76"],["칠판 지우개","crate",4,1,"#dba28e"]
-    ]
-  },
-  {
-    wall:"#523d55", floor:"#614c4c", light:"#ffd185", trim:"#775866",
-    fixtures:[
-      ["무대 헤드셋","bell",0,0,"#a9a1cf"],["무대 조명","torch",1,0,"#f7b877"],["마이크","torch",2,0,"#83d7db"],["음악 악보","book",3,0,"#f0dcb0"],["스피커","crate",4,0,"#8a9ac6"],
-      ["농구공","ball",0,1,"#f49f5d"],["우승 트로피","bell",1,1,"#ffcd76"],["행사용 상자","crate",2,1,"#ae8ada"],["청소 안내판","sign",3,1,"#edc778"],["체육용 물병","bottle",4,1,"#79c9d0"]
-    ]
-  },
-  {
-    wall:"#594854", floor:"#5c4554", light:"#ffafcb", trim:"#7f626d",
-    fixtures:[
-      ["물 주전자","bottle",0,0,"#8ad6e3"],["수저통","bucket",1,0,"#a6c1ca"],["급식 안내판","sign",2,0,"#eeb881"],["급식 식판","book",3,0,"#aaaedc"],["쌀 보관함","crate",4,0,"#c89c81"],
-      ["식재료 상자","crate",0,1,"#b5bb79"],["배식 종","bell",1,1,"#f3bc71"],["수프 냄비","bucket",2,1,"#b299d0"],["설거지통","sink",3,1,"#85bccc"],["비상 손전등","torch",4,1,"#ed95b7"]
-    ]
-  }
+﻿const layouts = [
+  {side:-1,z:11,wall:"#395b62",floor:"#406066",sign:"#80e2dc",props:[
+    ["비누","soap"],["양치 컵","cup"],["깨진 거울","mirror"],["휴지 롤","roll"],["물비누 통","bottle"],["청소 양동이","bucket"],["세면대","sink"],["미끄럼 주의 표지판","sign"],["타일 공구함","toolbox"],["손전등","torch"],["청소 솔","brush"],["걸레","rag"],["고무장갑","glove"],["종이 상자","crate"],["수건","rag"],["휴지통","bin"]]},
+  {side:1,z:25,wall:"#434969",floor:"#544a65",sign:"#c0b2ff",props:[
+    ["사회 교과서","book"],["분필 상자","chalk"],["지구본","globe"],["연필통","pencil"],["교탁 종","bell"],["책가방","bag"],["공책","book"],["출석부","book"],["모래시계","hour"],["칠판 지우개","eraser"],["학생 의자","chair"],["부러진 자","ruler"],["휴지통","bin"],["종이 상자","crate"],["마른 화분","plant"],["손전등","torch"]]},
+  {side:-1,z:39,wall:"#543c57",floor:"#5b4753",sign:"#ffd48b",props:[
+    ["헤드셋","headset"],["무대 조명","lamp"],["마이크","microphone"],["악보","music"],["스피커","speaker"],["농구공","ball"],["트로피","trophy"],["장비 상자","crate"],["행사 안내판","sign"],["물병","bottle"],["접이 의자","chair"],["손전등","torch"],["공구함","toolbox"],["바닥 걸레","rag"],["모래시계","hour"],["마른 화분","plant"]]},
+  {side:1,z:53,wall:"#594352",floor:"#604759",sign:"#ffb2ce",props:[
+    ["물 주전자","jug"],["수저통","cutlery"],["급식 안내판","sign"],["급식 식판","tray"],["쌀 포대","sack"],["식재료 상자","crate"],["배식 종","bell"],["수프 냄비","pot"],["설거지통","sink"],["손전등","torch"],["물 컵","cup"],["부러진 숟가락","spoon"],["종이 상자","crate"],["장갑","glove"],["주방 의자","chair"],["휴지통","bin"]]}
 ];
 
-function paintRoom(canvas, index) {
-  const drawing = canvas.getContext("2d");
-  const scene = scenes[index];
-  const W = canvas.width;
-  const H = canvas.height;
-  drawing.clearRect(0,0,W,H);
-  drawing.fillStyle = "#111827";
-  drawing.fillRect(0,0,W,H);
+const propPositions = [
+  [4.5,-4.0],[7.5,-4.4],[10.6,-4.1],[12.3,-2.3],
+  [5.4,-2.0],[8.6,-2.4],[10.8,-0.7],[5.2,0.7],
+  [7.6,0.3],[12.2,1.2],[4.8,3.0],[8.9,2.5],
+  [10.2,3.8],[12.0,4.4],[6.5,4.4],[7.6,-0.9]
+];
+const paintColors = ["#70b8aa","#b9916b","#8aa3b7","#ceb687","#a18ab5","#7f9bc6","#a6bbc3","#d7b76c","#b58a69","#7dbea7"];
 
-  function project(x,y,z) {
-    const scale = 1.25 - z * 0.055;
-    return [W / 2 + x * scale * 54, 508 - z * 27 - y * scale * 52];
-  }
-
-  function face(coords, color, edge = "#17202d") {
-    const points = coords.map(point => project(...point));
-    drawing.beginPath();
-    drawing.moveTo(...points[0]);
-    for (const point of points.slice(1)) drawing.lineTo(...point);
-    drawing.closePath();
-    drawing.fillStyle = color;
-    drawing.strokeStyle = edge;
-    drawing.lineWidth = 1;
-    drawing.fill();
-    drawing.stroke();
-  }
-
-  function box(x,y,z,width,height,depth,color) {
-    const right = x + width;
-    const top = y + height;
-    const back = z + depth;
-    face([[x,y,z],[x,y,back],[x,top,back],[x,top,z]],color);
-    face([[right,y,z],[right,y,back],[right,top,back],[right,top,z]],color);
-    face([[x,top,z],[right,top,z],[right,top,back],[x,top,back]],color);
-    face([[x,y,z],[right,y,z],[right,top,z],[x,top,z]],color);
-    face([[right,y,z],[right,y,back],[right,top,back],[right,top,z]],"#0c12265c","#17202d");
-    face([[x,top,z],[right,top,z],[right,top,back],[x,top,back]],"#f2f7ff27","#17202d");
-    face([[x,y,z],[right,y,z],[right,top,z],[x,top,z]],"#0b102235","#17202d");
-  }
-
-  face([[-7,0,11],[7,0,11],[7,5.1,11],[-7,5.1,11]],scene.wall);
-  face([[-7,0,0],[-7,0,11],[-7,5.1,11],[-7,5.1,0]],scene.trim);
-  face([[7,0,0],[7,0,11],[7,5.1,11],[7,5.1,0]],scene.wall);
-  for (let z=10;z>=0;z--) {
-    for (let x=-7;x<7;x++) {
-      const shade = (x+z)%2===0 ? "#11234230" : "#bddffe13";
-      const coords = [[x,0,z],[x+1,0,z],[x+1,0,z+1],[x,0,z+1]];
-      face(coords,scene.floor);
-      face(coords,shade);
-    }
-  }
-
-  box(-6.85,0,10.65,13.7,0.25,0.3,scene.trim);
-  if (index===0) {
-    for (let x=-5.4;x<0;x+=1.45) {
-      box(x,0.08,9.7,1.26,3.15,0.7,"#51747e");
-      box(x+0.9,1.4,9.65,0.10,0.16,0.12,"#a3c5c9");
-    }
-    box(1.5,1.55,10.68,4.8,1.24,0.18,"#789eac");
-    box(1.35,0.85,9.6,4.9,0.26,0.9,"#b3c7c8");
-  } else if (index===1) {
-    box(-4,1.65,10.5,8,2.0,0.18,"#191e31");
-    box(-3.75,1.82,10.28,7.5,1.62,0.12,"#2f5356");
-    box(-3.9,1.65,10.12,7.8,0.1,0.24,"#a59072");
-  } else if (index===2) {
-    box(-5.9,0,9.35,11.8,0.55,1.45,"#876465");
-    box(-5.9,0.5,10.1,2.1,3.5,0.45,"#7f3f64");
-    box(3.8,0.5,10.1,2.1,3.5,0.45,"#7f3f64");
-    box(-3.75,2.75,10.4,7.5,1.18,0.1,"#b69ba1");
-  } else {
-    box(-5.5,0.12,9.68,11,0.94,1.1,"#9d777f");
-    box(-5.65,1,9.55,11.3,0.12,1.3,"#c3a69b");
-    box(-4.75,1.6,10.65,9.5,1.35,0.15,"#262742");
-  }
-
-  for (const x of [-4.2,2.7]) {
-    box(x,4.22,10.1,1.5,0.15,0.22,scene.light);
-    const [px,py] = project(x+0.75,4.25,10);
-    const glow = drawing.createRadialGradient(px,py,2,px,py,93);
-    glow.addColorStop(0,scene.light+"55");
-    glow.addColorStop(1,scene.light+"00");
-    drawing.fillStyle = glow;
-    drawing.fillRect(px-93,py-93,186,186);
-  }
-
-  function prop(type,x,y,z,color) {
-    switch(type) {
-      case "book":
-        box(x-.42,y,z,.84,.18,.55,color);
-        box(x-.35,y+.045,z-.02,.7,.085,.025,"#e6dfcf");
-        box(x-.43,y+.16,z,.86,.06,.57,color);
-        break;
-      case "bottle":
-        box(x-.28,y,z,.56,.60,.44,color);
-        box(x-.12,y+.60,z+.09,.24,.19,.24,"#c6d1e2");
-        break;
-      case "bucket":
-        box(x-.37,y,z,.74,.42,.54,color);
-        box(x-.42,y+.38,z-.02,.84,.08,.62,"#b2bdcf");
-        box(x-.28,y+.47,z+.13,.56,.055,.35,"#333853");
-        break;
-      case "sink":
-        box(x-.45,y,z,.90,.24,.60,color);
-        box(x-.34,y+.21,z+.08,.68,.07,.43,"#55707a");
-        box(x+.24,y+.23,z+.43,.12,.3,.12,"#d3dbe0");
-        box(x+.04,y+.49,z+.37,.31,.08,.13,"#d3dbe0");
-        break;
-      case "mirror":
-      case "sign":
-        box(x-.44,y,z,.88,.10,.56,color);
-        box(x-.38,y+.10,z+.20,.76,.64,.12,color);
-        box(x-.29,y+.19,z+.17,.58,.43,.04,type==="mirror" ? "#bddce6" : "#282c42");
-        break;
-      case "ball":
-        box(x-.28,y,z,.56,.11,.49,color);
-        box(x-.39,y+.11,z,.78,.44,.54,color);
-        box(x-.29,y+.55,z+.035,.58,.13,.43,color);
-        box(x-.055,y+.11,z-.025,.11,.44,.026,"#393d54");
-        break;
-      case "bell":
-        box(x-.36,y,z,.72,.12,.52,color);
-        box(x-.25,y+.12,z+.04,.5,.35,.41,color);
-        box(x-.105,y+.47,z+.15,.21,.16,.19,"#e0c3a0");
-        break;
-      case "torch":
-        box(x-.28,y,z,.56,.27,.48,color);
-        box(x-.41,y+.16,z-.04,.82,.33,.31,color);
-        box(x-.26,y+.22,z-.065,.52,.19,.036,scene.light);
-        break;
-      default:
-        box(x-.42,y,z,.84,.47,.58,color);
-        box(x-.12,y+.24,z-.014,.24,.10,.027,"#d8d1c6");
-    }
-  }
-
-  const locations = scene.fixtures.map((fixture) => {
-    const [, type, column, row, color] = fixture;
-    const x = (column-2)*2.15;
-    const z = row===0 ? 7.0 : 2.6;
-    const stand = index===0 ? "#5c7c81" : index===1 ? "#8c7164" : index===2 ? "#74617c" : "#906e7b";
-    box(x-.67,0,z-.04,1.34,.49,.82,stand);
-    prop(type,x,.49,z+.05,color);
-    const [px,py] = project(x,0.62,z);
-    return {x:px/W*100,y:py/H*100};
-  });
-
-  const vignette = drawing.createRadialGradient(W/2,H*.52,120,W/2,H*.52,W*.60);
-  vignette.addColorStop(0,"#0a122600");
-  vignette.addColorStop(1,"#020512c2");
-  drawing.fillStyle = vignette;
-  drawing.fillRect(0,0,W,H);
-  return locations;
+function makeProps(){
+  return layouts.map((room,index)=>room.props.map(([name,shape],i)=>({
+    name,shape,id:i,room:index,x:room.side*propPositions[i][0],
+    z:room.z+propPositions[i][1],angle:((i*47+index*31)%100-50)/60,
+    color:paintColors[(i+index*3)%paintColors.length]
+  })));
 }
+
+function roomAt(x,z) {
+  return layouts.findIndex(room => x*room.side>3 && x*room.side<13.45 && Math.abs(z-room.z)<5.35);
+}
+
+function canWalk(x,z,unlocked) {
+  if(z<0.65 || z>63.9) return false;
+  if(Math.abs(x)<2.72) return true;
+  const roomIndex=layouts.findIndex(room=>x*room.side>=2.72 && Math.abs(z-room.z)<5.1);
+  if(roomIndex<0 || roomIndex>unlocked || Math.abs(x)>13.15) return false;
+  return Math.abs(x)>3.35 || Math.abs(z-layouts[roomIndex].z)<.94;
+}
+
+function boxParts(shape) {
+  const wood="#75564b",metal="#9ca8b5",dark="#293245",paper="#d9cba4",bright="#e9c788";
+  const b=(x,y,z,w,h,d,c)=>[x,y,z,w,h,d,c];
+  switch(shape){
+    case "soap":return [b(-.42,0,-.23,.84,.22,.46),b(-.32,.22,-.19,.64,.05,.38,"#8de2be")];
+    case "cup":return [b(-.24,0,-.23,.48,.45,.46),b(-.17,.44,-.16,.34,.023,.32,dark),b(.24,.18,-.05,.16,.19,.13)];
+    case "mirror":return [b(-.44,0,-.05,.88,.79,.15,wood),b(-.36,.09,-.075,.72,.62,.04,"#79b0c1"),b(-.04,.18,-.09,.045,.44,.025,"#2e536b")];
+    case "roll":return [b(-.26,0,-.25,.52,.37,.5,paper),b(-.15,.365,-.15,.3,.024,.3,"#897760")];
+    case "bottle":return [b(-.22,0,-.18,.44,.57,.36),b(-.10,.57,-.095,.20,.17,.19,metal),b(-.20,.23,-.19,.40,.15,.025,paper)];
+    case "bucket":return [b(-.32,0,-.28,.64,.48,.56),b(-.38,.45,-.31,.76,.085,.62),b(-.27,.535,-.23,.54,.028,.46,dark),b(-.32,.51,-.045,.07,.23,.09,metal),b(.25,.51,-.045,.07,.23,.09,metal),b(-.32,.74,-.045,.64,.065,.09,metal)];
+    case "sink":return [b(-.48,0,-.36,.96,.25,.72,metal),b(-.37,.25,-.28,.74,.04,.54,dark),b(.26,.25,.21,.12,.34,.12,metal),b(.08,.56,.12,.30,.08,.22,metal)];
+    case "sign":return [b(-.35,0,-.22,.70,.08,.44,"#dec16b"),b(-.33,.08,-.08,.66,.65,.16,"#dec16b"),b(-.042,.29,-.10,.084,.27,.024,dark),b(-.042,.18,-.10,.084,.07,.025,dark)];
+    case "toolbox":return [b(-.42,0,-.27,.84,.33,.54,"#ab544f"),b(-.43,.32,-.28,.86,.08,.56,dark),b(-.18,.40,-.04,.36,.12,.10,metal)];
+    case "torch":return [b(-.35,0,-.13,.64,.23,.26,dark),b(-.47,0,-.22,.24,.34,.44,metal),b(-.49,.065,-.14,.027,.20,.28,bright)];
+    case "brush":return [b(-.48,.13,-.055,.82,.08,.11,wood),b(.24,.12,-.17,.34,.12,.34),b(.23,0,-.19,.38,.14,.38,"#ebe0b0")];
+    case "rag":return [b(-.42,0,-.31,.84,.05,.62),b(-.30,.045,-.18,.65,.06,.39),b(-.25,.085,-.12,.37,.045,.26)];
+    case "glove":return [b(-.18,0,-.23,.36,.09,.38,"#d5b76e"),...[-.17,-.08,.01,.10].map(x=>b(x,0,.15,.064,.075,.24,"#d5b76e")),b(.17,0,-.13,.16,.08,.13,"#d5b76e")];
+    case "bin":return [b(-.29,0,-.27,.58,.62,.54),b(-.34,.59,-.32,.68,.10,.64,metal),b(-.11,.69,-.05,.22,.075,.10,dark)];
+    case "book":case "music":return [b(-.42,0,-.30,.84,.16,.60),b(-.345,.04,-.31,.69,.085,.024,paper),b(-.33,.156,-.20,.66,.028,.42,shape==="music"?paper:"#bcc4cc"),b(-.20,.183,-.08,.40,.021,.037,dark)];
+    case "chalk":return [b(-.33,0,-.23,.66,.15,.46,paper),...[-.21,-.08,.05,.18].map(x=>b(x,.156,-.14,.07,.06,.28,"#e8e4df"))];
+    case "globe":case "ball": {
+      const y=shape==="globe"?.22:0;
+      const c=shape==="globe"?"#5698ab":"#c97949";
+      const parts=[b(-.23,y,-.23,.46,.12,.46,c),b(-.33,y+.12,-.30,.66,.38,.60,c),b(-.23,y+.50,-.21,.46,.13,.42,c),b(-.06,y+.18,-.31,.17,.25,.027,shape==="globe"?"#8bad74":dark)];
+      if(y) parts.push(b(-.23,0,-.16,.46,.09,.32,wood),b(-.055,.09,-.045,.11,.16,.09,metal));
+      return parts;
+    }
+    case "pencil":case "cutlery":return [b(-.29,0,-.25,.58,.43,.50),...[-.19,-.04,.12].map((x,i)=>b(x,.40,-.06,.07,.21+i*.08,.075,shape==="cutlery"?metal:bright))];
+    case "bell":return [b(-.35,0,-.30,.7,.10,.60,bright),b(-.26,.10,-.21,.52,.29,.42,bright),b(-.065,.39,-.055,.13,.14,.11,metal)];
+    case "bag":return [b(-.34,0,-.23,.68,.67,.46),b(-.25,.08,-.29,.50,.24,.07),b(-.22,.39,-.30,.44,.06,.06,metal),b(-.13,.67,-.055,.26,.105,.10,dark)];
+    case "hour":return [b(-.26,0,-.24,.52,.08,.48,wood),b(-.26,.59,-.24,.52,.08,.48,wood),b(-.16,.09,-.14,.32,.17,.28,paper),b(-.075,.24,-.06,.15,.15,.12,metal),b(-.15,.40,-.14,.30,.17,.28,paper)];
+    case "eraser":return [b(-.36,0,-.19,.72,.115,.38,dark),b(-.36,.115,-.19,.72,.115,.38,wood)];
+    case "chair":return [b(-.32,.40,-.30,.64,.13,.59,wood),b(-.32,.52,.20,.64,.43,.09,wood),...[-.30,.22].flatMap(x=>[-.28,.19].map(z=>b(x,0,z,.08,.42,.08,metal)))];
+    case "ruler":case "spoon":return [b(-.43,0,-.055,.72,.055,.11,shape==="spoon"?metal:wood),b(.21,0,-.12,.25,.063,.24,shape==="spoon"?metal:paper)];
+    case "plant":return [b(-.24,0,-.22,.48,.34,.44,"#b0775c"),b(-.055,.34,-.03,.11,.42,.08,wood),b(-.23,.51,-.025,.24,.07,.07,wood),b(.08,.64,-.025,.19,.06,.07,wood)];
+    case "headset":return [b(-.42,.03,-.15,.19,.35,.3,dark),b(.23,.03,-.15,.19,.35,.3,dark),b(-.42,.36,-.06,.84,.11,.12,metal)];
+    case "lamp":return [b(-.33,0,-.20,.66,.15,.40,dark),b(-.30,.15,-.25,.60,.46,.50,metal),b(-.21,.22,-.27,.42,.30,.035,bright)];
+    case "microphone":return [b(-.24,0,-.23,.48,.06,.46,dark),b(-.055,.06,-.05,.11,.53,.10,metal),b(-.16,.57,-.14,.32,.22,.28,dark),b(-.12,.61,-.154,.24,.13,.03,metal)];
+    case "speaker":return [b(-.37,0,-.24,.74,.85,.48,dark),b(-.24,.13,-.26,.48,.37,.035,metal),b(-.16,.20,-.283,.32,.22,.022,dark),b(-.14,.58,-.27,.28,.16,.036,metal)];
+    case "trophy":return [b(-.28,0,-.23,.56,.12,.46,wood),b(-.07,.12,-.06,.14,.20,.12,bright),b(-.24,.30,-.17,.48,.32,.34,bright),b(-.36,.39,-.095,.14,.15,.19,bright),b(.22,.39,-.095,.14,.15,.19,bright)];
+    case "jug":return [b(-.27,0,-.23,.54,.51,.46),b(-.16,.51,-.15,.32,.17,.30,metal),b(-.36,.52,-.14,.22,.12,.28,metal),b(.27,.28,-.09,.18,.26,.12)];
+    case "tray":return [b(-.47,0,-.32,.94,.10,.64,metal),b(-.40,.10,-.24,.37,.03,.40,dark),b(.04,.10,-.24,.36,.03,.17,dark),b(.04,.10,.0,.36,.03,.17,dark)];
+    case "sack":return [b(-.35,0,-.27,.7,.46,.54,paper),b(-.18,.44,-.17,.36,.16,.34,wood)];
+    case "pot":return [b(-.37,0,-.28,.74,.42,.56,metal),b(-.5,.27,-.07,.15,.11,.14,dark),b(.35,.27,-.07,.15,.11,.14,dark),b(-.39,.42,-.30,.78,.07,.6,metal),b(-.09,.49,-.07,.18,.08,.14,dark)];
+    default:return [b(-.39,0,-.28,.78,.49,.56,wood),b(-.37,.48,-.26,.74,.075,.52),b(-.16,.22,-.30,.32,.095,.028,paper)];
+  }
+}
+
+const hallEnd=64;
+const radius=1.65;
+const clamp=(value,min,max)=>Math.max(min,Math.min(max,value));
+const distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
+
+function sceneGeometry() {
+  const floor=[];
+  const walls=[];
+  const wall=(x1,z1,x2,z2,color,y=0,h=3.65)=>walls.push({color,p:[[x1,y,z1],[x2,y,z2],[x2,y+h,z2],[x1,y+h,z1]]});
+  const tiles=(left,right,z0,z1,c1,c2)=>{
+    for(let z=z0,i=0;z<z1;z+=1.6,i++){
+      for(let x=left,j=0;x<right;x+=1.5,j++){
+        const xx=Math.min(right,x+1.5),zz=Math.min(z1,z+1.6);
+        floor.push({color:(i+j)%2?c1:c2,p:[[x,0,z],[xx,0,z],[xx,0,zz],[x,0,zz]]});
+      }
+    }
+  };
+  tiles(-3,3,0,hallEnd,"#435268","#38465d");
+  for(const side of [-1,1]){
+    let previous=0;
+    for(const l of layouts.filter(v=>v.side===side)){
+      for(let s=previous;s<l.z-1;s+=3) wall(side*3,s,side*3,Math.min(s+3,l.z-1),"#46516b");
+      wall(side*3,l.z-1,side*3,l.z+1,l.wall,2.33,1.32);
+      previous=l.z+1;
+    }
+    for(let s=previous;s<hallEnd;s+=3)wall(side*3,s,side*3,Math.min(s+3,hallEnd),"#414c65");
+  }
+  wall(-3,0,3,0,"#283344");
+  wall(-3,hallEnd,3,hallEnd,"#34445e");
+  for(const l of layouts){
+    const a=l.side*3,b=l.side*13.5;
+    tiles(Math.min(a,b),Math.max(a,b),l.z-5.4,l.z+5.4,l.floor,"#394457");
+    for(let z=l.z-5.4;z<l.z+5.4;z+=2.7)wall(b,z,b,Math.min(z+2.7,l.z+5.4),l.wall);
+    for(let x=Math.min(a,b);x<Math.max(a,b);x+=2.1){
+      wall(x,l.z-5.4,Math.min(x+2.1,Math.max(a,b)),l.z-5.4,l.wall);
+      wall(x,l.z+5.4,Math.min(x+2.1,Math.max(a,b)),l.z+5.4,l.wall);
+    }
+    for(let i=0;i<3;i++){
+      const x=l.side*(5.1+i*2.8);
+      wall(x-.73,l.z+5.38,x+.73,l.z+5.38,"#263e5e",1.6,1.34);
+      wall(x-.07,l.z+5.377,x+.07,l.z+5.377,"#586888",1.6,1.34);
+      wall(x-.73,l.z+5.376,x+.73,l.z+5.376,"#566581",2.18,.09);
+    }
+  }
+  for(let z=4;z<hallEnd;z+=4.8){
+    const x=(Math.round(z)%2?1:-1)*2.98;
+    wall(x,z,x,z+1.9,"#263c60",1.62,1.24);
+    wall(x-(x>0?.008:-.008),z+.90,x-(x>0?.008:-.008),z+1.03,"#526884",1.62,1.24);
+  }
+  return {floor,walls};
+}
+
+function makeRenderer(canvas) {
+  const ctx=canvas.getContext("2d");
+  const {floor,walls}=sceneGeometry();
+  const castColor=new Map();
+  const near=.17;
+  let targets=[];
+  const shade=(color,mult)=>{
+    const bucket=Math.round(mult*20);
+    const key=color+":"+bucket;
+    if(!castColor.has(key)){
+      const n=parseInt(color.slice(1),16);
+      const k=bucket/20;
+      castColor.set(key,`rgb(${Math.round((n>>16)*k)},${Math.round(((n>>8)&255)*k)},${Math.round((n&255)*k)})`);
+    }
+    return castColor.get(key);
+  };
+  function draw(player,props,unlocked,solved,time) {
+    const faces=[];
+    targets=[];
+    const sin=Math.sin(player.yaw),cos=Math.cos(player.yaw);
+    let back=3.35;
+    while(back>1 && !canWalk(player.x-sin*back,player.z-cos*back,unlocked))back-=.30;
+    const f=canvas.width*(.52+.20*back/3.35);
+    const cx=player.x-sin*back,cz=player.z-cos*back,cy=1.75+.50*back/3.35;
+    const pitch=.34+(3.35-back)*.14,cp=Math.cos(pitch),sp=Math.sin(pitch);
+    const cam=([x,y,z])=>{
+      const dx=x-cx,dy=y-cy,dz=z-cz;
+      const flat=dx*sin+dz*cos;
+      return [dx*cos-dz*sin,dy*cp+flat*sp,flat*cp-dy*sp];
+    };
+    const screen=([x,y,z])=>[canvas.width/2+x*f/z,canvas.height*.46-y*f/z];
+    function add(p,color,base=1,outline=false){
+      const raw=p.map(cam);
+      if(raw.every(point=>point[2]<near)||raw.every(point=>point[2]>24))return;
+      const points=[];
+      for(let i=0;i<raw.length;i++){
+        const a=raw[i],b=raw[(i+1)%raw.length];
+        if(a[2]>=near)points.push(a);
+        if((a[2]>=near)!==(b[2]>=near)){
+          const t=(near-a[2])/(b[2]-a[2]);
+          points.push([a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,near]);
+        }
+      }
+      if(points.length<3)return;
+      const projected=points.map(screen);
+      if(projected.every(q=>q[0]<0)||projected.every(q=>q[0]>canvas.width)||projected.every(q=>q[1]<0)||projected.every(q=>q[1]>canvas.height))return;
+      const z=points.reduce((n,p)=>n+p[2],0)/points.length;
+      faces.push({p:projected,z,color:shade(color,base*clamp(1.03-z*.033,.36,.98)),outline});
+    }
+    function block(x,y,z,part,yaw=0){
+      const [ox,oy,oz,w,h,d,color]=part;
+      const s=Math.sin(yaw),c=Math.cos(yaw);
+      const toWorld=(a,b,e)=>[x+a*c+e*s,y+b,z-a*s+e*c];
+      const a=toWorld(ox,oy,oz),b=toWorld(ox+w,oy,oz),c0=toWorld(ox+w,oy,oz+d),d0=toWorld(ox,oy,oz+d);
+      const A=toWorld(ox,oy+h,oz),B=toWorld(ox+w,oy+h,oz),C=toWorld(ox+w,oy+h,oz+d),D=toWorld(ox,oy+h,oz+d);
+      const localX=(cx-x)*c-(cz-z)*s,localZ=(cx-x)*s+(cz-z)*c;
+      if(cy>y+oy+h)add([A,B,C,D],color,1.11);
+      if(localZ<oz)add([a,b,B,A],color,.96);
+      if(localZ>oz+d)add([c0,d0,D,C],color,.78);
+      if(localX<ox)add([d0,a,A,D],color,.74);
+      if(localX>ox+w)add([b,c0,C,B],color,.84);
+    }
+    for(const face of floor)add(face.p,face.color,.87,true);
+    for(const face of walls)add(face.p,face.color,.96,true);
+    layouts.forEach((l,i)=>{
+      const x=l.side*3;
+      block(x,0,l.z,[-.14,0,-1.12,.28,2.42,.14,l.sign]);
+      block(x,0,l.z,[-.14,0,.98,.28,2.42,.14,l.sign]);
+      block(x,0,l.z,[-.14,2.32,-1.12,.28,.15,2.24,l.sign]);
+      block(x,0,l.z,[-.22,2.54,-.37,.44,.28,.74,i<=unlocked?l.sign:"#875e68"]);
+      if(i>unlocked)block(x,0,l.z,[-.07,.02,-.98,.14,2.28,1.96,"#283348"]);
+      block(l.side*11.9,0,l.z-4.8,[-.68,0,-.17,1.36,1.14,.34,l.wall]);
+      block(l.side*11.9,0,l.z-4.8,[-.75,1.14,-.22,1.50,.10,.44,l.sign]);
+    });
+    block(0,0,63.7,[-.95,0,-.16,1.9,2.48,.32,unlocked===4?"#6cb9a6":"#39455b"]);
+    block(0,0,63.7,[-1.03,2.49,-.18,2.06,.23,.36,unlocked===4?"#aaffce":"#9b6876"]);
+    for(let z=5;z<63;z+=7){
+      if(Math.abs(z-player.z)>25)continue;
+      block(0,3.34,z,[-.60,0,-.10,1.20,.11,.20,"#5c6b86"]);
+      block(0,3.27,z,[-.51,0,-.082,1.02,.07,.16,Math.round(z)%2?"#7d92b5":"#b4bed2"]);
+    }
+    const current = roomAt(player.x,player.z);
+    for(const entries of props){
+      for(const object of entries){
+        if(Math.abs(object.z-player.z)>25)continue;
+        for(const part of boxParts(object.shape)){
+          const [a,b,c,d,e,g,color]=part;
+          block(object.x,0,object.z,[a,b,c,d,e,g,color??object.color],object.angle);
+        }
+        if(object.room!==current||distance(object,player)>radius||solved[object.room].has(object.id))continue;
+        const p=cam([object.x,.41,object.z]);
+        if(p[2]>near){
+          const [x,y]=screen(p);
+          if(x>=0&&x<=canvas.width&&y>=0&&y<=canvas.height)targets.push({object,x,y,r:clamp(f*.46/p[2],19,80),depth:p[2]});
+        }
+      }
+    }
+
+    const bob=player.moving?Math.sin(time*.015)*.035:0;
+    const swing=player.moving?Math.sin(time*.015)*.10:0;
+    const {x,z}=player;
+    block(x,bob,z,[-.27,.03,-.12+swing,.22,.44,.26,"#344987"],player.yaw);
+    block(x,bob,z,[.05,.03,-.12-swing,.22,.44,.26,"#344987"],player.yaw);
+    block(x,bob,z,[-.32,.46,-.18,.64,.50,.38,"#548de5"],player.yaw);
+    block(x,bob,z,[-.48,.46,-.13,.15,.44,.26,"#697ec0"],player.yaw);
+    block(x,bob,z,[.33,.46,-.13,.15,.44,.26,"#697ec0"],player.yaw);
+    block(x,bob,z,[-.23,.51,-.31,.46,.42,.14,"#d27271"],player.yaw);
+    block(x,bob,z,[-.26,.97,-.24,.52,.43,.46,"#c59e7d"],player.yaw);
+    block(x,bob,z,[-.28,1.34,-.25,.56,.14,.5,"#503f54"],player.yaw);
+
+    const sky=ctx.createLinearGradient(0,0,0,canvas.height);
+    sky.addColorStop(0,"#030818");sky.addColorStop(.62,"#10182c");sky.addColorStop(1,"#080d19");
+    ctx.fillStyle=sky;ctx.fillRect(0,0,canvas.width,canvas.height);
+    faces.sort((a,b)=>b.z-a.z);
+    for(const face of faces){
+      ctx.beginPath();ctx.moveTo(...face.p[0]);for(const point of face.p.slice(1))ctx.lineTo(...point);ctx.closePath();
+      ctx.fillStyle=face.color;ctx.fill();
+      if(face.outline){ctx.strokeStyle="#090f1e65";ctx.lineWidth=.8;ctx.stroke();}
+    }
+    const vignette=ctx.createRadialGradient(canvas.width*.5,canvas.height*.58,canvas.height*.10,canvas.width*.5,canvas.height*.52,canvas.width*.58);
+    vignette.addColorStop(0,"#01050d00");vignette.addColorStop(.56,"#02061034");vignette.addColorStop(1,"#02040cdb");
+    ctx.fillStyle=vignette;ctx.fillRect(0,0,canvas.width,canvas.height);
+    targets.sort((a,b)=>a.depth-b.depth);
+    for(const target of targets){
+      const {x,y,r}=target;
+      ctx.strokeStyle="#d4edeeaa";ctx.lineWidth=1.4;ctx.beginPath();
+      ctx.roundRect(x-r*.62,y-r*.65,r*1.24,r*1.30,4);ctx.stroke();
+    }
+  }
+  return {draw,pick(x,y){return targets.find(t=>Math.hypot(x-t.x,y-t.y)<=t.r)?.object}};
+}
+

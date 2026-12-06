@@ -29,7 +29,25 @@ let deadline = 0;
 let ticker = null;
 let encounterKind = "";
 let questionStarted = false;
-let locations = [];
+let props = [];
+let clues = [];
+let solved = [];
+let activeObject = null;
+let nearby = null;
+let lastFrame = null;
+let navigationText = "";
+let currentRoom = -2;
+let objectText = "";
+let renderedPose = "";
+const pressed = new Set();
+const player = {x:0,z:2.15,yaw:0,moving:false};
+const canvas = $("room-canvas");
+const renderer = makeRenderer(canvas);
+const inspect = $("inspect");
+const keyMap = {
+  w:"forward",a:"left",s:"back",d:"right",arrowup:"forward",arrowdown:"back",
+  arrowleft:"turnleft",arrowright:"turnright"
+};
 
 const room = () => rooms[roomIndex];
 const question = () => questions[roomIndex][questionIndex];
@@ -54,8 +72,15 @@ function extraRoom(name) {
   return cell;
 }
 
-$("upper").append(mapRoom(0), extraRoom("계단"), mapRoom(1));
-$("lower").append(mapRoom(3), extraRoom("현관 홀"), mapRoom(2));
+for (let index = rooms.length-1; index >= 0; index--) {
+  const side = layouts[index].side;
+  const hall = document.createElement("div");
+  hall.className = "hall-tile";
+  hall.textContent = index === 2 ? "중앙 복도" : "║";
+  const room = mapRoom(index);
+  const opposite = extraRoom(["보건실","준비실","계단","창고"][index]);
+  $("map-grid").append(side < 0 ? room : opposite, hall, side < 0 ? opposite : room);
+}
 rooms.forEach((entry,index) => {
   const step = document.createElement("li");
   step.style.setProperty("--room",entry.color);
@@ -70,13 +95,8 @@ function switchScreen(screen) {
   window.scrollTo(0, 0);
 }
 
-function renderRoom() {
-  const entry = room();
-  document.body.style.setProperty("--room", entry.color);
-  $("room-index").textContent = "탈출 경로 " + (roomIndex + 1) + " / " + rooms.length;
-  $("room-name").textContent = entry.name;
-  $("room-topic").textContent = entry.topic;
-  locations = paintRoom($("room-canvas"), roomIndex);
+function renderRoute() {
+  document.body.style.setProperty("--room", room()?.color ?? "#95f2ce");
   const route = $("mini-route");
   route.replaceChildren();
   rooms.forEach((destination, index) => {
@@ -89,49 +109,156 @@ function renderRoom() {
     }
     route.append(item);
   });
+  $("total").textContent = "전체 해결 " + (roomIndex * 10 + questionIndex) + " / 40";
 }
 
-function renderTargets(focusTarget = false) {
-  const container = $("hotspots");
-  const fixtures = scenes[roomIndex].fixtures;
-  container.replaceChildren();
-  let target;
-  fixtures.forEach(([name],index) => {
-    const button = document.createElement("button");
-    button.className = "hotspot";
-    button.type = "button";
-    button.style.left = locations[index].x + "%";
-    button.style.top = locations[index].y + "%";
-    button.title = name;
-    const badge = document.createElement("span");
-    const solved = index < questionIndex;
-    const active = index === questionIndex;
-    badge.textContent = solved ? "✓" : String(index+1).padStart(2,"0");
-    button.append(badge);
-    button.setAttribute("aria-label", name + (solved ? " · 해결 완료" : active ? " · 조사할 물건" : " · 잠김"));
-    if (solved) button.setAttribute("aria-pressed", "true");
-    if (active) {
-      button.classList.add("active");
-      target = button;
-    }
-    button.addEventListener("click", () => {
-      if (!active) {
-        $("explore-message").textContent = solved ? "이미 해결한 단서입니다." : "먼저 빛나는 물건을 조사하세요.";
-        return;
-      }
-      if (dialog.open || quiz.open) return;
-      $("explore-message").textContent = "빛나는 물건을 클릭해 단서를 조사하세요.";
-      openQuestion();
-    });
-    container.append(button);
-  });
-  $("target-label").textContent = "조사할 물건 · " + fixtures[questionIndex][0];
-  $("total").textContent = "전체 해결 " + (roomIndex * 10 + questionIndex) + " / 40";
-  $("explore-message").textContent = "빛나는 물건을 클릭해 단서를 조사하세요.";
-  if (focusTarget) target?.focus({preventScroll:true});
+function updatePosition() {
+  const location = roomAt(player.x,player.z);
+  if (location !== currentRoom) {
+    currentRoom = location;
+    $("room-name").textContent = location < 0 ? "중앙 복도" : rooms[location].name;
+    $("room-topic").textContent = location < 0 ? "자정의 삼산중학교" : rooms[location].topic;
+  }
+  $("room-index").textContent = roomIndex === 4 ? "정문 개방" : "탈출 경로 " + (roomIndex+1) + " / 4";
+  const destination = layouts[roomIndex];
+  let navigation;
+  if (!destination) {
+    navigation = "정문까지 " + Math.max(0,Math.ceil(63-player.z)) + "m · 복도 끝";
+  } else if (location === roomIndex) {
+    navigation = rooms[roomIndex].name + " 단서 " + questionIndex + " / 10";
+  } else if (location >= 0) {
+    navigation = "다음 목적지 · " + rooms[roomIndex].name + " · 복도로 이동";
+  } else {
+    const offset = destination.z-player.z;
+    const heading = Math.abs(offset)<1.35 ? "이 위치" : offset>0 ? "학교 안쪽으로" : "현관 방향으로";
+    navigation = rooms[roomIndex].name + " · " + heading + " " + Math.round(Math.abs(offset)) + "m · " + (destination.side<0?"왼쪽":"오른쪽") + " 문";
+  }
+  if (navigationText !== navigation) {
+    navigationText = navigation;
+    $("direction").textContent = navigation;
+  }
+  nearby = location < 0 ? null : props[location].reduce((nearest,object)=>{
+    const range = distance(player,object);
+    return range <= radius && (!nearest || range < distance(player,nearest)) ? object : nearest;
+  },null);
+  const label = nearby ? "가까운 물건 · " + nearby.name : "물건에 가까이 다가가세요.";
+  if (objectText !== label) {
+    objectText = label;
+    $("target-label").textContent = label;
+  }
+  inspect.disabled = !nearby;
 }
+
+function walk(dt) {
+  const turn = Number(pressed.has("turnright")) - Number(pressed.has("turnleft"));
+  player.yaw = (player.yaw+turn*dt*2.25)%(Math.PI*2);
+  const forward = Number(pressed.has("forward")) - Number(pressed.has("back"));
+  const side = Number(pressed.has("right")) - Number(pressed.has("left"));
+  const size = Math.hypot(forward,side);
+  player.moving = size > 0;
+  if (!size) return;
+  const sin = Math.sin(player.yaw), cos = Math.cos(player.yaw);
+  const speed = 4.25*dt/size;
+  const x = player.x+(forward*sin+side*cos)*speed;
+  const z = player.z+(forward*cos-side*sin)*speed;
+  if (canWalk(x,player.z,roomIndex)) player.x = x;
+  if (canWalk(player.x,z,roomIndex)) player.z = z;
+}
+
+function frame(now) {
+  if (game.hidden) return;
+  const dt = lastFrame === null ? 0 : Math.min(.045,(now-lastFrame)/1000);
+  lastFrame = now;
+  if (!quiz.open && !dialog.open) {
+    walk(dt);
+    if (roomIndex === 4 && player.z >= 63.45 && Math.abs(player.x)<1.35) {
+      $("result").textContent = student + "번 학생이 네 방의 문제 40개를 모두 해결하고 정문을 통과했어요.";
+      switchScreen(finish);
+      finish.querySelector("h1").focus();
+      return;
+    }
+  } else {
+    player.moving = false;
+  }
+  const pose = [player.x,player.z,player.yaw,roomIndex,questionIndex].join(":");
+  if (pose !== renderedPose || player.moving) {
+    renderedPose = pose;
+    updatePosition();
+    renderer.draw(player,props,roomIndex,solved,now);
+  }
+  requestAnimationFrame(frame);
+}
+
+function investigate(object) {
+  if (!object || quiz.open || dialog.open || game.hidden) return;
+  if (object.room !== roomAt(player.x,player.z) || distance(player,object) > radius) return;
+  const status = $("explore-message");
+  if (solved[object.room].has(object.id)) {
+    status.textContent = object.name + " · 이미 해결한 단서예요.";
+    return;
+  }
+  if (!clues[object.room].has(object.id)) {
+    status.textContent = object.name + " · 단서가 없어요. 다른 물건을 조사해 보세요.";
+    return;
+  }
+  if (questionStarted && activeObject !== object) {
+    status.textContent = activeObject.name + "에서 발견한 문제를 먼저 풀어 보세요.";
+    return;
+  }
+  if (object.room !== roomIndex) {
+    status.textContent = "이 방의 단서는 모두 해결했어요.";
+    return;
+  }
+  status.textContent = object.name + " · 숨겨진 문제를 찾았어요.";
+  activeObject = object;
+  openQuestion();
+}
+
+window.addEventListener("keydown",event=>{
+  if (game.hidden || quiz.open || dialog.open || event.altKey || event.ctrlKey || event.metaKey) return;
+  const key=event.key.toLowerCase();
+  if (keyMap[key]) {
+    event.preventDefault();
+    pressed.add(keyMap[key]);
+  }
+  if (key==="e" && !event.repeat) {
+    event.preventDefault();
+    investigate(nearby);
+  }
+});
+window.addEventListener("keyup",event=>{
+  pressed.delete(keyMap[event.key.toLowerCase()]);
+});
+window.addEventListener("blur",()=>pressed.clear());
+document.addEventListener("visibilitychange",()=>pressed.clear());
+
+for(const button of $("move-pad").querySelectorAll("button")){
+  const key=button.dataset.key;
+  button.addEventListener("pointerdown",event=>{
+    event.preventDefault();
+    button.setPointerCapture(event.pointerId);
+    pressed.add(key);
+  });
+  for(const name of ["pointerup","pointercancel","lostpointercapture"]){
+    button.addEventListener(name,()=>pressed.delete(key));
+  }
+  button.addEventListener("keydown",event=>{
+    if(event.key===" " || event.key==="Enter"){event.preventDefault();pressed.add(key);}
+  });
+  button.addEventListener("keyup",event=>{
+    if(event.key===" " || event.key==="Enter"){event.preventDefault();pressed.delete(key);}
+  });
+}
+inspect.addEventListener("click",()=>investigate(nearby));
+canvas.addEventListener("click",event=>{
+  const rect=canvas.getBoundingClientRect();
+  const object=renderer.pick((event.clientX-rect.left)*canvas.width/rect.width,(event.clientY-rect.top)*canvas.height/rect.height);
+  if(object) investigate(object);
+  else if(!nearby) $("explore-message").textContent="물건에 가까이 가면 조사할 수 있어요.";
+});
 
 function openQuestion() {
+  pressed.clear();
   if (!questionStarted) {
     renderQuestion();
     questionStarted = true;
@@ -162,6 +289,7 @@ function renderQuestion() {
   hintList.replaceChildren();
   fields.replaceChildren();
   $("submit").disabled = false;
+  $("object-in-quiz").textContent = activeObject.name + "에서 발견한 단서";
   $("counter").textContent = "문제 " + (questionIndex + 1) + " / " + questions[roomIndex].length;
   $("progress").value = questionIndex;
   $("total").textContent = "전체 해결 " + (roomIndex * 10 + questionIndex) + " / 40";
@@ -213,6 +341,7 @@ function tick() {
 
 function showGhost(kind, title, message, action) {
   encounterKind = kind;
+  pressed.clear();
   dialog.dataset.kind = kind;
   dialog.dataset.room = String(roomIndex);
   $("ghost-name").textContent = room().ghost;
@@ -242,8 +371,21 @@ $("join").addEventListener("submit", event => {
   questionIndex = 0;
   switchScreen(game);
   questionStarted = false;
-  renderRoom();
-  renderTargets(true);
+  props = makeProps();
+  clues = props.map(entries => new Set(shuffled(entries.map(object=>object.id)).slice(0,10)));
+  solved = rooms.map(()=>new Set());
+  activeObject = null;
+  pressed.clear();
+  Object.assign(player,{x:0,z:2.15,yaw:0,moving:false});
+  lastFrame = null;
+  currentRoom = -2;
+  navigationText = "";
+  objectText = "";
+  renderedPose = "";
+  $("explore-message").textContent = "복도를 걸어 화장실 문을 찾아가세요.";
+  renderRoute();
+  canvas.focus({preventScroll:true});
+  requestAnimationFrame(frame);
 });
 
 answerForm.addEventListener("submit", event => {
@@ -279,7 +421,7 @@ answerForm.addEventListener("submit", event => {
   $("progress").value = solved;
   $("total").textContent = "전체 해결 " + (roomIndex * 10 + solved) + " / 40";
   const roomDone = solved === questions[roomIndex].length;
-  const action = roomDone ? (roomIndex === rooms.length - 1 ? "학교 탈출" : rooms[roomIndex + 1].name + " 입장") : "방으로 돌아가기";
+  const action = roomDone ? "열린 문 확인" : "탐색 계속";
   showGhost("correct", roomDone ? "정답! 잠긴 문이 열렸어" : "정답! 단서를 찾았어", "정답 · " + q.answer + "\n" + q.explain, action);
 });
 
@@ -293,21 +435,21 @@ $("ack").addEventListener("click", () => {
     return;
   }
   quiz.close();
+  solved[roomIndex].add(activeObject.id);
+  activeObject = null;
   questionStarted = false;
   questionIndex++;
   if (questionIndex === questions[roomIndex].length) {
     roomIndex++;
     questionIndex = 0;
-    if (roomIndex === rooms.length) {
-      $("result").textContent = student + "번 학생이 네 방의 문제 40개를 모두 해결했어요.";
-      switchScreen(finish);
-      finish.querySelector("h1").focus();
-      return;
-    }
-    renderRoom();
-    window.scrollTo(0,0);
+    $("explore-message").textContent = roomIndex === rooms.length
+      ? "정문이 열렸어요. 중앙 복도 끝 정문까지 걸어가세요."
+      : rooms[roomIndex].name + " 문이 열렸어요. 복도로 나가 다음 방을 찾아가세요.";
+  } else {
+    $("explore-message").textContent = "단서를 해결했어요. 다른 물건을 찾아보세요.";
   }
-  renderTargets(true);
+  renderRoute();
+  canvas.focus({preventScroll:true});
 });
 
 $("restart").addEventListener("click", () => {
