@@ -121,10 +121,22 @@ function sceneGeometry() {
     for(let x=Math.min(a,b);x<Math.max(a,b);x+=2.1){
       wall(x,l.z-5.4,Math.min(x+2.1,Math.max(a,b)),l.z-5.4,l.wall);
       wall(x,l.z+5.4,Math.min(x+2.1,Math.max(a,b)),l.z+5.4,l.wall);
+      wall(x,l.z+5.394,Math.min(x+2.1,Math.max(a,b)),l.z+5.394,"#2d3e57",0,.27);
     }
     for(let i=0;i<3;i++){
       const x=l.side*(5.1+i*2.8);
-      wall(x-.73,l.z+5.38,x+.73,l.z+5.38,"#263e5e",1.6,1.34);
+      wall(x-.77,l.z+5.387,x+.77,l.z+5.387,"#667a95",1.56,1.42);
+      wall(x-.71,l.z+5.38,x+.71,l.z+5.38,"#233b62",1.62,1.30);
+      const glass=l.z+5.373;
+      const sill=[[-.70,1.65],[-.70,1.94],[-.46,1.89],[-.32,2.05],[-.08,1.91],[.18,1.98],[.35,1.87],[.70,1.99],[.70,1.65]];
+      walls.push({color:"#172944",p:sill.map(([a,b])=>[x+a,b,glass])});
+      const moon=[];
+      for(let k=0;k<16;k++){
+        const t=k*Math.PI/8;
+        moon.push([x+.35+Math.cos(t)*.10,2.66+Math.sin(t)*.10,glass]);
+      }
+      walls.push({color:"#e4e8cb",p:moon});
+      walls.push({color:"#9bb7d9",p:[[x-.38,2.58,glass],[x-.34,2.64,glass],[x-.30,2.58,glass],[x-.34,2.52,glass]]});
       wall(x-.07,l.z+5.377,x+.07,l.z+5.377,"#586888",1.6,1.34);
       wall(x-.73,l.z+5.376,x+.73,l.z+5.376,"#566581",2.18,.09);
     }
@@ -137,12 +149,90 @@ function sceneGeometry() {
   return {floor,walls};
 }
 
+
+function paintStudent(ctx,x,foot,height,phase,moving,lean) {
+  const stride=moving?Math.sin(phase)*6:0;
+  const sway=moving?Math.sin(phase*2)*1.6:Math.sin(phase*.45)*.45;
+  ctx.save();
+  ctx.translate(x,foot);
+  ctx.scale(height/100,height/100);
+  ctx.fillStyle="#04081778";
+  ctx.beginPath();ctx.ellipse(0,0,23,6,0,0,Math.PI*2);ctx.fill();
+  ctx.translate(0,-sway);
+  ctx.rotate(lean*.095);
+  ctx.lineCap="round";
+  ctx.lineJoin="round";
+  const line=(color,width,x1,y1,x2,y2)=>{
+    ctx.strokeStyle=color;ctx.lineWidth=width;
+    ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke();
+  };
+  for(const side of [-1,1]){
+    const step=side*stride;
+    line("#14182b",13,side*8,-36,side*(8+step*.40),-9);
+    line("#485c91",8,side*8,-36,side*(8+step*.40),-9);
+    line("#151a30",10,side*(8+step*.40)-3,-5,side*(8+step*.40)+5,-5);
+    line("#a7bfd0",2.5,side*(8+step*.40)-3,-3,side*(8+step*.40)+6,-3);
+    line("#17203b",12,side*15,-65,side*19,-42+step*.55);
+    line("#536b9a",8,side*15,-65,side*19,-42+step*.55);
+    line("#c68473",5,side*19,-44+step*.55,side*19,-40+step*.55);
+  }
+  const stroke="#151a2d";
+  function closed(fill,outline,draw){
+    ctx.beginPath();draw();ctx.closePath();ctx.fillStyle=fill;ctx.fill();
+    ctx.strokeStyle=outline;ctx.lineWidth=2.3;ctx.stroke();
+  }
+  closed("#435f93",stroke,()=>{
+    ctx.moveTo(-11,-69);ctx.quadraticCurveTo(-19,-65,-14,-48);ctx.lineTo(-13,-35);
+    ctx.quadraticCurveTo(0,-31,13,-35);ctx.lineTo(14,-48);
+    ctx.quadraticCurveTo(19,-64,11,-69);
+  });
+  closed("#a45869",stroke,()=>{
+    ctx.moveTo(-11,-62);ctx.quadraticCurveTo(-14,-57,-14,-43);
+    ctx.quadraticCurveTo(0,-36,14,-43);ctx.lineTo(12,-58);
+    ctx.quadraticCurveTo(6,-64,-11,-62);
+  });
+  line("#d3858b",2,-9,-49,8,-49);
+  line("#edb592",2.7,7,-49,7,-45);
+  closed("#d6a192",stroke,()=>{
+    ctx.moveTo(-15,-85);ctx.quadraticCurveTo(-16,-98,0,-99);
+    ctx.quadraticCurveTo(17,-98,17,-84);ctx.quadraticCurveTo(15,-70,1,-69);
+    ctx.quadraticCurveTo(-14,-72,-15,-85);
+  });
+  closed("#343048",stroke,()=>{
+    ctx.moveTo(-14,-80);ctx.quadraticCurveTo(-22,-91,-12,-99);ctx.quadraticCurveTo(-8,-105,5,-103);
+    ctx.quadraticCurveTo(16,-103,19,-91);ctx.lineTo(14,-77);ctx.lineTo(9,-83);
+    ctx.quadraticCurveTo(1,-77,-4,-83);ctx.lineTo(-9,-79);
+  });
+  line("#65536d",2.0,-10,-98,3,-100);
+  ctx.restore();
+}
+
+function navigationPath(player,destination,unlocked) {
+  const from=roomAt(player.x,player.z);
+  const to=roomAt(destination.x,destination.z);
+  if(!canWalk(destination.x,destination.z,unlocked)) return [];
+  if(from===to) return [destination];
+  const route=[];
+  if(from>=0){
+    const l=layouts[from];
+    route.push({x:l.side*3.6,z:l.z},{x:l.side*2.35,z:l.z});
+  }
+  if(to>=0){
+    const l=layouts[to];
+    route.push({x:l.side*2.35,z:l.z},{x:l.side*3.6,z:l.z});
+  }
+  route.push(destination);
+  return route;
+}
+
 function makeRenderer(canvas) {
   const ctx=canvas.getContext("2d");
   const {floor,walls}=sceneGeometry();
   const castColor=new Map();
   const near=.17;
   let targets=[];
+  let portals=[];
+  let groundAt=()=>null;
   const shade=(color,mult)=>{
     const bucket=Math.round(mult*20);
     const key=color+":"+bucket;
@@ -153,21 +243,29 @@ function makeRenderer(canvas) {
     }
     return castColor.get(key);
   };
-  function draw(player,props,unlocked,solved,time) {
+  function draw(player,props,unlocked,solved,time,destination) {
     const faces=[];
     targets=[];
+    portals=[];
     const sin=Math.sin(player.yaw),cos=Math.cos(player.yaw);
     let back=3.35;
     while(back>1 && !canWalk(player.x-sin*back,player.z-cos*back,unlocked))back-=.30;
     const f=canvas.width*(.52+.20*back/3.35);
     const cx=player.x-sin*back,cz=player.z-cos*back,cy=1.75+.50*back/3.35;
-    const pitch=.34+(3.35-back)*.14,cp=Math.cos(pitch),sp=Math.sin(pitch);
+    const pitch=.25+(3.35-back)*.095,cp=Math.cos(pitch),sp=Math.sin(pitch);
     const cam=([x,y,z])=>{
       const dx=x-cx,dy=y-cy,dz=z-cz;
       const flat=dx*sin+dz*cos;
       return [dx*cos-dz*sin,dy*cp+flat*sp,flat*cp-dy*sp];
     };
     const screen=([x,y,z])=>[canvas.width/2+x*f/z,canvas.height*.46-y*f/z];
+    groundAt=(x,y)=>{
+      const u=(x-canvas.width/2)/f,v=(canvas.height*.46-y)/f;
+      const down=v*cp-sp;
+      if(down>=-.01)return null;
+      const depth=Math.min(24,-cy/down),flat=v*sp+cp;
+      return {x:cx+depth*(u*cos+flat*sin),z:cz+depth*(-u*sin+flat*cos)};
+    };
     function add(p,color,base=1,outline=false){
       const raw=p.map(cam);
       if(raw.every(point=>point[2]<near)||raw.every(point=>point[2]>24))return;
@@ -184,7 +282,8 @@ function makeRenderer(canvas) {
       const projected=points.map(screen);
       if(projected.every(q=>q[0]<0)||projected.every(q=>q[0]>canvas.width)||projected.every(q=>q[1]<0)||projected.every(q=>q[1]>canvas.height))return;
       const z=points.reduce((n,p)=>n+p[2],0)/points.length;
-      faces.push({p:projected,z,color:shade(color,base*clamp(1.03-z*.033,.36,.98)),outline});
+      const light=base*clamp(1.05-z*.031,.36,.98);
+      faces.push({p:projected,z,color:shade(color,light),shadow:shade(color,light*.80),outline});
     }
     function block(x,y,z,part,yaw=0){
       const [ox,oy,oz,w,h,d,color]=part;
@@ -207,12 +306,26 @@ function makeRenderer(canvas) {
       block(x,0,l.z,[-.14,0,.98,.28,2.42,.14,l.sign]);
       block(x,0,l.z,[-.14,2.32,-1.12,.28,.15,2.24,l.sign]);
       block(x,0,l.z,[-.22,2.54,-.37,.44,.28,.74,i<=unlocked?l.sign:"#875e68"]);
+      const location=roomAt(player.x,player.z);
+      if(Math.abs(player.z-l.z)<17 && (location<0 || location===i)){
+        const center=cam([x,1.04,l.z]);
+        if(center[2]>.8){
+          const [sx,sy]=screen(center);
+          portals.push({index:i,x:sx,y:sy,rx:clamp(f*.63/center[2],13,61),ry:clamp(f*.93/center[2],19,125),depth:center[2],
+            destination:{x:location===i?l.side*2.3:l.side*3.66,z:l.z}});
+        }
+      }
       if(i>unlocked)block(x,0,l.z,[-.07,.02,-.98,.14,2.28,1.96,"#283348"]);
       block(l.side*11.9,0,l.z-4.8,[-.68,0,-.17,1.36,1.14,.34,l.wall]);
       block(l.side*11.9,0,l.z-4.8,[-.75,1.14,-.22,1.50,.10,.44,l.sign]);
     });
     block(0,0,63.7,[-.95,0,-.16,1.9,2.48,.32,unlocked===4?"#6cb9a6":"#39455b"]);
     block(0,0,63.7,[-1.03,2.49,-.18,2.06,.23,.36,unlocked===4?"#aaffce":"#9b6876"]);
+    const exit=cam([0,1.08,63.65]);
+    if(roomAt(player.x,player.z)<0 && exit[2]>.8 && exit[2]<19){
+      const [x,y]=screen(exit);
+      portals.push({index:4,x,y,rx:clamp(f*.76/exit[2],14,75),ry:clamp(f/exit[2],22,120),depth:exit[2],destination:{x:0,z:63.66}});
+    }
     for(let z=5;z<63;z+=7){
       if(Math.abs(z-player.z)>25)continue;
       block(0,3.34,z,[-.60,0,-.10,1.20,.11,.20,"#5c6b86"]);
@@ -226,26 +339,23 @@ function makeRenderer(canvas) {
           const [a,b,c,d,e,g,color]=part;
           block(object.x,0,object.z,[a,b,c,d,e,g,color??object.color],object.angle);
         }
-        if(object.room!==current||distance(object,player)>radius||solved[object.room].has(object.id))continue;
+        if(object.room!==current||distance(object,player)>17)continue;
         const p=cam([object.x,.41,object.z]);
         if(p[2]>near){
           const [x,y]=screen(p);
-          if(x>=0&&x<=canvas.width&&y>=0&&y<=canvas.height)targets.push({object,x,y,r:clamp(f*.46/p[2],19,80),depth:p[2]});
+          if(x>=0&&x<=canvas.width&&y>=0&&y<=canvas.height)targets.push({object,x,y,r:clamp(f*.43/p[2],12,70),depth:p[2],nearby:distance(object,player)<=radius&&!solved[object.room].has(object.id)});
         }
       }
     }
 
-    const bob=player.moving?Math.sin(time*.015)*.035:0;
-    const swing=player.moving?Math.sin(time*.015)*.10:0;
-    const {x,z}=player;
-    block(x,bob,z,[-.27,.03,-.12+swing,.22,.44,.26,"#344987"],player.yaw);
-    block(x,bob,z,[.05,.03,-.12-swing,.22,.44,.26,"#344987"],player.yaw);
-    block(x,bob,z,[-.32,.46,-.18,.64,.50,.38,"#548de5"],player.yaw);
-    block(x,bob,z,[-.48,.46,-.13,.15,.44,.26,"#697ec0"],player.yaw);
-    block(x,bob,z,[.33,.46,-.13,.15,.44,.26,"#697ec0"],player.yaw);
-    block(x,bob,z,[-.23,.51,-.31,.46,.42,.14,"#d27271"],player.yaw);
-    block(x,bob,z,[-.26,.97,-.24,.52,.43,.46,"#c59e7d"],player.yaw);
-    block(x,bob,z,[-.28,1.34,-.25,.56,.14,.5,"#503f54"],player.yaw);
+    if(destination){
+      const ring=[];
+      for(let i=0;i<18;i++){
+        const angle=i*Math.PI/9;
+        ring.push([destination.x+.26*Math.cos(angle),.016,destination.z+.26*Math.sin(angle)]);
+      }
+      add(ring,"#b1f3dc",1.33);
+    }
 
     const sky=ctx.createLinearGradient(0,0,0,canvas.height);
     sky.addColorStop(0,"#030818");sky.addColorStop(.62,"#10182c");sky.addColorStop(1,"#080d19");
@@ -253,19 +363,44 @@ function makeRenderer(canvas) {
     faces.sort((a,b)=>b.z-a.z);
     for(const face of faces){
       ctx.beginPath();ctx.moveTo(...face.p[0]);for(const point of face.p.slice(1))ctx.lineTo(...point);ctx.closePath();
-      ctx.fillStyle=face.color;ctx.fill();
-      if(face.outline){ctx.strokeStyle="#090f1e65";ctx.lineWidth=.8;ctx.stroke();}
+      const ys=face.p.map(p=>p[1]);
+      const top=Math.max(0,Math.min(...ys)),bottom=Math.min(canvas.height,Math.max(...ys));
+      if(face.outline && bottom-top>32){
+        const wash=ctx.createLinearGradient(0,top,0,bottom);
+        wash.addColorStop(0,face.color);wash.addColorStop(1,face.shadow);
+        ctx.fillStyle=wash;
+      } else ctx.fillStyle=face.color;
+      ctx.fill();
+      if(face.outline){ctx.strokeStyle="#18253b68";ctx.lineWidth=.7;ctx.stroke();}
     }
+    const light=ctx.createRadialGradient(canvas.width*.49,canvas.height*.52,15,canvas.width*.50,canvas.height*.51,canvas.width*.48);
+    light.addColorStop(0,"#edf4ff16");light.addColorStop(.45,"#90b0e213");light.addColorStop(1,"#111c3900");
+    ctx.fillStyle=light;ctx.fillRect(0,0,canvas.width,canvas.height);
+    const feet=screen(cam([player.x,0,player.z]));
+    const head=screen(cam([player.x,1.43,player.z]));
+    const size=clamp(feet[1]-head[1],75,canvas.height*.67);
+    paintStudent(ctx,feet[0],Math.min(canvas.height*.94,feet[1]),size,time*.014,player.moving,player.lean??0);
     const vignette=ctx.createRadialGradient(canvas.width*.5,canvas.height*.58,canvas.height*.10,canvas.width*.5,canvas.height*.52,canvas.width*.58);
     vignette.addColorStop(0,"#01050d00");vignette.addColorStop(.56,"#02061034");vignette.addColorStop(1,"#02040cdb");
     ctx.fillStyle=vignette;ctx.fillRect(0,0,canvas.width,canvas.height);
     targets.sort((a,b)=>a.depth-b.depth);
-    for(const target of targets){
+    for(const target of targets.filter(t=>t.nearby)){
       const {x,y,r}=target;
       ctx.strokeStyle="#d4edeeaa";ctx.lineWidth=1.4;ctx.beginPath();
       ctx.roundRect(x-r*.62,y-r*.65,r*1.24,r*1.30,4);ctx.stroke();
     }
   }
-  return {draw,pick(x,y){return targets.find(t=>Math.hypot(x-t.x,y-t.y)<=t.r)?.object}};
+  return {
+    draw,
+    floor: (x,y)=>groundAt(x,y),
+    pick(x,y){
+      const object=targets.map(t=>({t,score:Math.hypot(x-t.x,y-t.y)/t.r}))
+        .filter(v=>v.score<=1).sort((a,b)=>a.score-b.score||a.t.depth-b.t.depth)[0]?.t;
+      if(object) return {object:object.object};
+      const portal=portals.filter(t=>Math.abs(x-t.x)<t.rx&&Math.abs(y-t.y)<t.ry)
+        .sort((a,b)=>a.depth-b.depth)[0];
+      return portal ? {portal} : null;
+    }
+  };
 }
 

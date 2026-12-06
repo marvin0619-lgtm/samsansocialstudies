@@ -93,54 +93,53 @@ const distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
 function sceneGeometry() {
   const floor=[];
   const walls=[];
-  const wall=(x1,z1,x2,z2,color,y=0,h=3.65)=>walls.push({color,p:[[x1,y,z1],[x2,y,z2],[x2,y+h,z2],[x1,y+h,z1]]});
-  const tiles=(left,right,z0,z1,c1,c2)=>{
+  const atlas=(cell,uv=[0,1,1,0])=>({image:"atlas",cell,uv});
+  const wall=(x1,z1,x2,z2,color,y=0,h=3.65,texture=null)=>{
+    walls.push({color,texture,p:[[x1,y,z1],[x2,y,z2],[x2,y+h,z2],[x1,y+h,z1]]});
+  };
+  const tiles=(left,right,z0,z1,c1,c2,cell,repeat=false)=>{
     for(let z=z0,i=0;z<z1;z+=1.6,i++){
       for(let x=left,j=0;x<right;x+=1.5,j++){
         const xx=Math.min(right,x+1.5),zz=Math.min(z1,z+1.6);
-        floor.push({color:(i+j)%2?c1:c2,p:[[x,0,z],[xx,0,z],[xx,0,zz],[x,0,zz]]});
+        const uv=repeat
+          ? [j/4,(i%4)/4,(j+1)/4,(i%4+1)/4]
+          : [(x-left)/(right-left),(z-z0)/(z1-z0),(xx-left)/(right-left),(zz-z0)/(z1-z0)];
+        floor.push({color:(i+j)%2?c1:c2,texture:atlas(cell,uv),p:[[x,0,z],[xx,0,z],[xx,0,zz],[x,0,zz]]});
       }
     }
   };
-  tiles(-3,3,0,hallEnd,"#435268","#38465d");
+  tiles(-3,3,0,hallEnd,"#435268","#38465d",0,true);
   for(const side of [-1,1]){
     let previous=0;
     for(const l of layouts.filter(v=>v.side===side)){
-      for(let s=previous;s<l.z-1;s+=3) wall(side*3,s,side*3,Math.min(s+3,l.z-1),"#46516b");
-      wall(side*3,l.z-1,side*3,l.z+1,l.wall,2.33,1.32);
+      for(let s=previous;s<l.z-1;s+=3) wall(side*3,s,side*3,Math.min(s+3,l.z-1),"#46516b",0,3.65,atlas(5));
+      wall(side*3,l.z-1,side*3,l.z+1,l.wall,2.33,1.32,atlas(5,[.2,.36,.8,0]));
       previous=l.z+1;
     }
-    for(let s=previous;s<hallEnd;s+=3)wall(side*3,s,side*3,Math.min(s+3,hallEnd),"#414c65");
+    for(let s=previous;s<hallEnd;s+=3)wall(side*3,s,side*3,Math.min(s+3,hallEnd),"#414c65",0,3.65,atlas(5));
   }
-  wall(-3,0,3,0,"#283344");
-  wall(-3,hallEnd,3,hallEnd,"#34445e");
-  for(const l of layouts){
+  wall(-3,0,3,0,"#283344",0,3.65,atlas(5));
+  wall(-3,hallEnd,3,hallEnd,"#34445e",0,3.65,atlas(5));
+  layouts.forEach((l,room)=>{
     const a=l.side*3,b=l.side*13.5;
-    tiles(Math.min(a,b),Math.max(a,b),l.z-5.4,l.z+5.4,l.floor,"#394457");
-    for(let z=l.z-5.4;z<l.z+5.4;z+=2.7)wall(b,z,b,Math.min(z+2.7,l.z+5.4),l.wall);
-    for(let x=Math.min(a,b);x<Math.max(a,b);x+=2.1){
-      wall(x,l.z-5.4,Math.min(x+2.1,Math.max(a,b)),l.z-5.4,l.wall);
-      wall(x,l.z+5.4,Math.min(x+2.1,Math.max(a,b)),l.z+5.4,l.wall);
-      wall(x,l.z+5.394,Math.min(x+2.1,Math.max(a,b)),l.z+5.394,"#2d3e57",0,.27);
+    const left=Math.min(a,b),right=Math.max(a,b);
+    const material=room===0?1:5;
+    tiles(left,right,l.z-5.4,l.z+5.4,l.floor,"#394457",[1,2,3,4][room]);
+    for(let z=l.z-5.4;z<l.z+5.4;z+=2.7)wall(b,z,b,Math.min(z+2.7,l.z+5.4),l.wall,0,3.65,atlas(material));
+    for(let x=left;x<right;x+=2.1){
+      wall(x,l.z-5.4,Math.min(x+2.1,right),l.z-5.4,l.wall,0,3.65,atlas(material));
     }
-    for(let i=0;i<3;i++){
-      const x=l.side*(5.1+i*2.8);
-      wall(x-.77,l.z+5.387,x+.77,l.z+5.387,"#667a95",1.56,1.42);
-      wall(x-.71,l.z+5.38,x+.71,l.z+5.38,"#233b62",1.62,1.30);
-      const glass=l.z+5.373;
-      const sill=[[-.70,1.65],[-.70,1.94],[-.46,1.89],[-.32,2.05],[-.08,1.91],[.18,1.98],[.35,1.87],[.70,1.99],[.70,1.65]];
-      walls.push({color:"#172944",p:sill.map(([a,b])=>[x+a,b,glass])});
-      const moon=[];
-      for(let k=0;k<16;k++){
-        const t=k*Math.PI/8;
-        moon.push([x+.35+Math.cos(t)*.10,2.66+Math.sin(t)*.10,glass]);
+    const columns=8,rows=3;
+    for(let row=0;row<rows;row++){
+      for(let col=0;col<columns;col++){
+        const x1=left+(right-left)*col/columns;
+        const x2=left+(right-left)*(col+1)/columns;
+        wall(x1,l.z+5.4,x2,l.z+5.4,l.wall,(rows-row-1)*3.65/rows,3.65/rows,{
+          image:"interiors",cell:room,uv:[col/columns,(row+1)/rows,(col+1)/columns,row/rows]
+        });
       }
-      walls.push({color:"#e4e8cb",p:moon});
-      walls.push({color:"#9bb7d9",p:[[x-.38,2.58,glass],[x-.34,2.64,glass],[x-.30,2.58,glass],[x-.34,2.52,glass]]});
-      wall(x-.07,l.z+5.377,x+.07,l.z+5.377,"#586888",1.6,1.34);
-      wall(x-.73,l.z+5.376,x+.73,l.z+5.376,"#566581",2.18,.09);
     }
-  }
+  });
   for(let z=4;z<hallEnd;z+=4.8){
     const x=(Math.round(z)%2?1:-1)*2.98;
     wall(x,z,x,z+1.9,"#263c60",1.62,1.24);
@@ -148,7 +147,6 @@ function sceneGeometry() {
   }
   return {floor,walls};
 }
-
 
 function paintStudent(ctx,x,foot,height,phase,moving,lean) {
   const stride=moving?Math.sin(phase)*6:0;
@@ -229,6 +227,43 @@ function makeRenderer(canvas) {
   const ctx=canvas.getContext("2d");
   const {floor,walls}=sceneGeometry();
   const castColor=new Map();
+  const illustrations={
+    atlas:{columns:3,rows:2,source:"art/atlas.jpg"},
+    interiors:{columns:2,rows:2,source:"art/interiors.jpg"}
+  };
+  let textureVersion=0;
+  for(const art of Object.values(illustrations)){
+    const image=new Image();
+    art.image=image;
+    image.addEventListener("load",()=>{textureVersion++;});
+    image.src=art.source;
+  }
+
+  function drawPaint(face) {
+    const {image,cell}=face.texture;
+    const art=illustrations[image];
+    const source=art.image;
+    if(!source.complete||!source.naturalWidth)return;
+    const width=source.naturalWidth/art.columns,height=source.naturalHeight/art.rows;
+    const sx=(cell%art.columns)*width+.5,sy=Math.floor(cell/art.columns)*height+.5;
+    const p=face.p;
+    for(let i=1;i<p.length-1;i++){
+      const [a,b,c]=[p[0],p[i],p[i+1]];
+      const u1=b[2]-a[2],v1=b[3]-a[3],u2=c[2]-a[2],v2=c[3]-a[3];
+      const determinant=u1*v2-u2*v1;
+      if(Math.abs(determinant)<.000001)continue;
+      const x1=b[0]-a[0],y1=b[1]-a[1],x2=c[0]-a[0],y2=c[1]-a[1];
+      const xx=(x1*v2-x2*v1)/determinant,xy=(y1*v2-y2*v1)/determinant;
+      const yx=(x2*u1-x1*u2)/determinant,yy=(y2*u1-y1*u2)/determinant;
+      ctx.save();
+      ctx.beginPath();ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1]);ctx.lineTo(c[0],c[1]);ctx.closePath();
+      ctx.clip();
+      ctx.globalAlpha=face.texture.image==="interiors"?.96:clamp(.94-face.z*.012,.68,.91);
+      ctx.transform(xx,xy,yx,yy,a[0]-xx*a[2]-yx*a[3],a[1]-xy*a[2]-yy*a[3]);
+      ctx.drawImage(source,sx,sy,width-1,height-1,0,0,1,1);
+      ctx.restore();
+    }
+  }
   const near=.17;
   let targets=[];
   let portals=[];
@@ -266,8 +301,10 @@ function makeRenderer(canvas) {
       const depth=Math.min(24,-cy/down),flat=v*sp+cp;
       return {x:cx+depth*(u*cos+flat*sin),z:cz+depth*(-u*sin+flat*cos)};
     };
-    function add(p,color,base=1,outline=false){
-      const raw=p.map(cam);
+    function add(p,color,base=1,outline=false,texture=null){
+      const [u0,v0,u1,v1]=texture?.uv??[0,0,0,0];
+      const uv=[[u0,v0],[u1,v0],[u1,v1],[u0,v1]];
+      const raw=p.map((point,i)=>[...cam(point),...(uv[i]??[0,0])]);
       if(raw.every(point=>point[2]<near)||raw.every(point=>point[2]>24))return;
       const points=[];
       for(let i=0;i<raw.length;i++){
@@ -275,15 +312,15 @@ function makeRenderer(canvas) {
         if(a[2]>=near)points.push(a);
         if((a[2]>=near)!==(b[2]>=near)){
           const t=(near-a[2])/(b[2]-a[2]);
-          points.push([a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,near]);
+          points.push([a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,near,a[3]+(b[3]-a[3])*t,a[4]+(b[4]-a[4])*t]);
         }
       }
       if(points.length<3)return;
-      const projected=points.map(screen);
+      const projected=points.map(point=>[...screen(point),point[3],point[4]]);
       if(projected.every(q=>q[0]<0)||projected.every(q=>q[0]>canvas.width)||projected.every(q=>q[1]<0)||projected.every(q=>q[1]>canvas.height))return;
       const z=points.reduce((n,p)=>n+p[2],0)/points.length;
       const light=base*clamp(1.05-z*.031,.36,.98);
-      faces.push({p:projected,z,color:shade(color,light),shadow:shade(color,light*.80),outline});
+      faces.push({p:projected,z,color:shade(color,light),shadow:shade(color,light*.80),outline,texture});
     }
     function block(x,y,z,part,yaw=0){
       const [ox,oy,oz,w,h,d,color]=part;
@@ -298,8 +335,8 @@ function makeRenderer(canvas) {
       if(localX<ox)add([d0,a,A,D],color,.74);
       if(localX>ox+w)add([b,c0,C,B],color,.84);
     }
-    for(const face of floor)add(face.p,face.color,.87,true);
-    for(const face of walls)add(face.p,face.color,.96,true);
+    for(const face of floor)add(face.p,face.color,.87,true,face.texture);
+    for(const face of walls)add(face.p,face.color,.96,true,face.texture);
     layouts.forEach((l,i)=>{
       const x=l.side*3;
       block(x,0,l.z,[-.14,0,-1.12,.28,2.42,.14,l.sign]);
@@ -371,7 +408,8 @@ function makeRenderer(canvas) {
         ctx.fillStyle=wash;
       } else ctx.fillStyle=face.color;
       ctx.fill();
-      if(face.outline){ctx.strokeStyle="#18253b68";ctx.lineWidth=.7;ctx.stroke();}
+      if(face.texture)drawPaint(face);
+      else if(face.outline){ctx.strokeStyle="#18253b68";ctx.lineWidth=.7;ctx.stroke();}
     }
     const light=ctx.createRadialGradient(canvas.width*.49,canvas.height*.52,15,canvas.width*.50,canvas.height*.51,canvas.width*.48);
     light.addColorStop(0,"#edf4ff16");light.addColorStop(.45,"#90b0e213");light.addColorStop(1,"#111c3900");
@@ -392,6 +430,7 @@ function makeRenderer(canvas) {
   }
   return {
     draw,
+    get textureVersion(){return textureVersion;},
     floor: (x,y)=>groundAt(x,y),
     pick(x,y){
       const object=targets.map(t=>({t,score:Math.hypot(x-t.x,y-t.y)/t.r}))

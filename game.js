@@ -39,8 +39,12 @@ let navigationText = "";
 let currentRoom = -2;
 let objectText = "";
 let renderedPose = "";
+let routeTo = [];
+let walkTarget = null;
+let requestedObject = null;
+let pointer = null;
 const pressed = new Set();
-const player = {x:0,z:2.15,yaw:0,moving:false};
+const player = {x:0,z:2.15,yaw:0,moving:false,lean:0};
 const canvas = $("room-canvas");
 const renderer = makeRenderer(canvas);
 const inspect = $("inspect");
@@ -149,6 +153,53 @@ function updatePosition() {
   inspect.disabled = !nearby;
 }
 
+function cancelWalk() {
+  routeTo = [];
+  walkTarget = null;
+  requestedObject = null;
+}
+
+function chooseWalk(destination,object=null) {
+  const route = navigationPath(player,destination,roomIndex);
+  if (!route.length) return false;
+  routeTo = route;
+  walkTarget = destination;
+  requestedObject = object;
+  return true;
+}
+
+function walkToClick(x,y) {
+  const hit = renderer.pick(x,y);
+  if (hit?.object) {
+    const object = hit.object;
+    if (distance(player,object) <= radius) {
+      cancelWalk();
+      investigate(object);
+      return;
+    }
+    const dx = player.x-object.x;
+    const dz = player.z-object.z;
+    const length = Math.hypot(dx,dz);
+    const stop = {x:object.x+dx/length*.55,z:object.z+dz/length*.55};
+    chooseWalk(canWalk(stop.x,stop.z,roomIndex)?stop:{x:object.x,z:object.z},object);
+    return;
+  }
+  if (hit?.portal) {
+    const {index,destination} = hit.portal;
+    if (index>roomIndex) {
+      $("explore-message").textContent = "이 문은 잠겨 있어요. 현재 방의 단서를 먼저 해결하세요.";
+      return;
+    }
+    chooseWalk(destination);
+    return;
+  }
+  const floor = renderer.floor(x,y);
+  if (!floor) return;
+  if (!chooseWalk(floor)) {
+    $("explore-message").textContent = "걸어갈 수 있는 바닥이나 열린 문을 클릭하세요.";
+  }
+}
+
 function walk(dt) {
   const turn = Number(pressed.has("turnright")) - Number(pressed.has("turnleft"));
   player.yaw = (player.yaw+turn*dt*2.25)%(Math.PI*2);
@@ -156,13 +207,54 @@ function walk(dt) {
   const side = Number(pressed.has("right")) - Number(pressed.has("left"));
   const size = Math.hypot(forward,side);
   player.moving = size > 0;
-  if (!size) return;
+  player.lean = side;
+  if (!size) {
+    followRoute(dt);
+    return;
+  }
+  cancelWalk();
   const sin = Math.sin(player.yaw), cos = Math.cos(player.yaw);
   const speed = 4.25*dt/size;
   const x = player.x+(forward*sin+side*cos)*speed;
   const z = player.z+(forward*cos-side*sin)*speed;
   if (canWalk(x,player.z,roomIndex)) player.x = x;
   if (canWalk(player.x,z,roomIndex)) player.z = z;
+}
+
+function followRoute(dt) {
+  let step = routeTo[0];
+  while (step && distance(player,step)<.07) {
+    routeTo.shift();
+    step = routeTo[0];
+  }
+  if (!step) {
+    const object = requestedObject;
+    cancelWalk();
+    if (object) investigate(object);
+    return;
+  }
+  const length = distance(player,step);
+  const amount = Math.min(length,4.6*dt);
+  const dx = (step.x-player.x)/length;
+  const dz = (step.z-player.z)/length;
+  const x = player.x+dx*amount;
+  const z = player.z+dz*amount;
+  if (!canWalk(x,z,roomIndex)) {
+    const object = requestedObject;
+    cancelWalk();
+    if (object && distance(player,object)<=radius) investigate(object);
+    else $("explore-message").textContent = "가까운 바닥이나 열린 문을 다시 클릭하세요.";
+    return;
+  }
+  player.x=x;
+  player.z=z;
+  if (length>.6 && !pointer?.drag) {
+    const desired=Math.atan2(dx,dz);
+    const angle=Math.atan2(Math.sin(desired-player.yaw),Math.cos(desired-player.yaw));
+    player.yaw+=clamp(angle,-1.8*dt,1.8*dt);
+  }
+  player.lean=dx*Math.cos(player.yaw)-dz*Math.sin(player.yaw);
+  player.moving=true;
 }
 
 function frame(now) {
@@ -180,11 +272,11 @@ function frame(now) {
   } else {
     player.moving = false;
   }
-  const pose = [player.x,player.z,player.yaw,roomIndex,questionIndex].join(":");
+  const pose = [player.x,player.z,player.yaw,roomIndex,questionIndex,walkTarget?.x,walkTarget?.z].join(":");
   if (pose !== renderedPose || player.moving) {
     renderedPose = pose;
     updatePosition();
-    renderer.draw(player,props,roomIndex,solved,now);
+    renderer.draw(player,props,roomIndex,solved,now,walkTarget);
   }
   requestAnimationFrame(frame);
 }
@@ -223,6 +315,7 @@ window.addEventListener("keydown",event=>{
   }
   if (key==="e" && !event.repeat) {
     event.preventDefault();
+    cancelWalk();
     investigate(nearby);
   }
 });
@@ -233,32 +326,39 @@ window.addEventListener("blur",()=>pressed.clear());
 document.addEventListener("visibilitychange",()=>pressed.clear());
 
 for(const button of $("move-pad").querySelectorAll("button")){
-  const key=button.dataset.key;
-  button.addEventListener("pointerdown",event=>{
-    event.preventDefault();
-    button.setPointerCapture(event.pointerId);
-    pressed.add(key);
-  });
-  for(const name of ["pointerup","pointercancel","lostpointercapture"]){
-    button.addEventListener(name,()=>pressed.delete(key));
-  }
-  button.addEventListener("keydown",event=>{
-    if(event.key===" " || event.key==="Enter"){event.preventDefault();pressed.add(key);}
-  });
-  button.addEventListener("keyup",event=>{
-    if(event.key===" " || event.key==="Enter"){event.preventDefault();pressed.delete(key);}
+  button.addEventListener("click",()=>{
+    player.yaw += button.dataset.key === "turnleft" ? -.65 : .65;
+    canvas.focus({preventScroll:true});
   });
 }
-inspect.addEventListener("click",()=>investigate(nearby));
-canvas.addEventListener("click",event=>{
-  const rect=canvas.getBoundingClientRect();
-  const object=renderer.pick((event.clientX-rect.left)*canvas.width/rect.width,(event.clientY-rect.top)*canvas.height/rect.height);
-  if(object) investigate(object);
-  else if(!nearby) $("explore-message").textContent="물건에 가까이 가면 조사할 수 있어요.";
+inspect.addEventListener("click",()=>{
+  cancelWalk();
+  investigate(nearby);
 });
+canvas.addEventListener("pointerdown",event=>{
+  if (!event.isPrimary || event.button!==0) return;
+  canvas.setPointerCapture(event.pointerId);
+  pointer={id:event.pointerId,x:event.clientX,y:event.clientY,lastX:event.clientX,drag:false};
+});
+canvas.addEventListener("pointermove",event=>{
+  if (pointer?.id!==event.pointerId) return;
+  if (Math.hypot(event.clientX-pointer.x,event.clientY-pointer.y)>7) pointer.drag=true;
+  if (pointer.drag) player.yaw-=(event.clientX-pointer.lastX)*.008;
+  pointer.lastX=event.clientX;
+});
+canvas.addEventListener("pointerup",event=>{
+  if (pointer?.id!==event.pointerId) return;
+  const wasDrag=pointer.drag;
+  pointer=null;
+  if (wasDrag || game.hidden || quiz.open || dialog.open) return;
+  const rect=canvas.getBoundingClientRect();
+  walkToClick((event.clientX-rect.left)*canvas.width/rect.width,(event.clientY-rect.top)*canvas.height/rect.height);
+});
+canvas.addEventListener("pointercancel",()=>{pointer=null;});
 
 function openQuestion() {
   pressed.clear();
+  cancelWalk();
   if (!questionStarted) {
     renderQuestion();
     questionStarted = true;
@@ -376,13 +476,14 @@ $("join").addEventListener("submit", event => {
   solved = rooms.map(()=>new Set());
   activeObject = null;
   pressed.clear();
-  Object.assign(player,{x:0,z:2.15,yaw:0,moving:false});
+  Object.assign(player,{x:0,z:2.15,yaw:0,moving:false,lean:0});
+  cancelWalk();
   lastFrame = null;
   currentRoom = -2;
   navigationText = "";
   objectText = "";
   renderedPose = "";
-  $("explore-message").textContent = "복도를 걸어 화장실 문을 찾아가세요.";
+  $("explore-message").textContent = "바닥이나 열린 문을 클릭해 화장실로 가세요.";
   renderRoute();
   canvas.focus({preventScroll:true});
   requestAnimationFrame(frame);

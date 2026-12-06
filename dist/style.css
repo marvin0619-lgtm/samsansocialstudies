@@ -35,3 +35,23 @@ dialog{color:var(--text);background:#111c30;border:2px solid var(--line);padding
 .controls p b{color:#e4eeff}.controls p span{padding:0 5px;color:#7791b0}.move-pad{grid-template-columns:repeat(2,45px)}.move-pad button{border-radius:6px}
 @media(max-width:650px){.scene-clock,.direction{border-radius:4px}.controls p span{padding:0 2px}.move-pad{grid-template-columns:repeat(2,38px)}}
 
+.floorplan{padding:0;background:#080f1d;isolation:isolate}
+.painted-map{position:relative;isolation:isolate;width:min(100%,950px,105vh);aspect-ratio:3/2;margin:0 auto;overflow:hidden;background:#172239;box-shadow:0 0 40px 15px #070f1e}
+.painted-map img{width:100%;height:100%;object-fit:cover;display:block}
+.painted-map::after{content:"";position:absolute;inset:0;pointer-events:none;box-shadow:inset 0 0 32px 4px #03081190;z-index:1}
+.painted-map .map-grid{display:block;position:absolute;inset:0;z-index:2;pointer-events:none}
+.painted-map .floor-room{position:absolute;left:var(--x);top:var(--y);transform:translate(-50%,-50%);background:#10192bed;box-shadow:0 4px 16px #050810b3;border:1px solid color-mix(in srgb,var(--room),#4c5570 30%);border-radius:7px;min-height:unset;padding:5px 8px;justify-content:center;gap:5px;white-space:nowrap}
+.painted-map .floor-room::before,.painted-map .floor-room::after,.painted-map .floor-symbol{display:none}
+.painted-map .floor-room .ordinal{order:-1;border-radius:4px;background:#060c19;padding:4px;font-size:.77rem}
+.painted-map .floor-room small{display:none}
+.painted-map .floor-room:nth-child(1){--x:25.5%;--y:73%}
+.painted-map .floor-room:nth-child(2){--x:75.5%;--y:61%}
+.painted-map .floor-room:nth-child(3){--x:26.5%;--y:39%}
+.painted-map .floor-room:nth-child(4){--x:73%;--y:27%}
+.map-gate{position:absolute;left:50%;transform:translate(-50%,-50%);background:#111a2bdc;color:#ffde9f;padding:4px 7px;line-height:1.1;border-radius:4px;border:1px solid #b89a66;z-index:2;font-weight:800;font-size:.81rem;white-space:nowrap}
+.map-gate-north{top:11%}.map-gate-south{top:91%}
+.mast{background:linear-gradient(105deg,#11192b,#131a31);border-color:#605772}
+.map,.stage,.finish{border-color:#4b506b}
+.map-head,.map-foot,.stage-hud{background:linear-gradient(115deg,#161f34,#201d33)}
+@media(max-width:550px){.painted-map .floor-room{padding:4px 5px;gap:3px}.painted-map .floor-room b,.painted-map .floor-room .ordinal,.map-gate{font-size:.72rem}.painted-map .floor-room .ordinal{padding:2px}}
+

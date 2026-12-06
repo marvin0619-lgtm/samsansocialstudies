@@ -69,22 +69,9 @@ function mapRoom(index) {
   return cell;
 }
 
-function extraRoom(name) {
-  const cell = document.createElement("div");
-  cell.className = "floor-extra";
-  cell.textContent = name;
-  return cell;
-}
-
-for (let index = rooms.length-1; index >= 0; index--) {
-  const side = layouts[index].side;
-  const hall = document.createElement("div");
-  hall.className = "hall-tile";
-  hall.textContent = index === 2 ? "중앙 복도" : "║";
-  const room = mapRoom(index);
-  const opposite = extraRoom(["보건실","준비실","계단","창고"][index]);
-  $("map-grid").append(side < 0 ? room : opposite, hall, side < 0 ? opposite : room);
-}
+[0,1,2,3].forEach(index=>{
+  $("map-grid").append(mapRoom(index));
+});
 rooms.forEach((entry,index) => {
   const step = document.createElement("li");
   step.style.setProperty("--room",entry.color);
@@ -272,7 +259,7 @@ function frame(now) {
   } else {
     player.moving = false;
   }
-  const pose = [player.x,player.z,player.yaw,roomIndex,questionIndex,walkTarget?.x,walkTarget?.z].join(":");
+  const pose = [player.x,player.z,player.yaw,roomIndex,questionIndex,walkTarget?.x,walkTarget?.z,renderer.textureVersion].join(":");
   if (pose !== renderedPose || player.moving) {
     renderedPose = pose;
     updatePosition();
