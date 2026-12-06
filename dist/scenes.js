@@ -142,7 +142,6 @@ function makeRenderer(canvas) {
   const {floor,walls}=sceneGeometry();
   const castColor=new Map();
   const near=.17;
-  const f=canvas.width*.72;
   let targets=[];
   const shade=(color,mult)=>{
     const bucket=Math.round(mult*20);
@@ -160,8 +159,9 @@ function makeRenderer(canvas) {
     const sin=Math.sin(player.yaw),cos=Math.cos(player.yaw);
     let back=3.35;
     while(back>1 && !canWalk(player.x-sin*back,player.z-cos*back,unlocked))back-=.30;
-    const cx=player.x-sin*back,cz=player.z-cos*back,cy=2.50;
-    const pitch=.29,cp=Math.cos(pitch),sp=Math.sin(pitch);
+    const f=canvas.width*(.52+.20*back/3.35);
+    const cx=player.x-sin*back,cz=player.z-cos*back,cy=1.75+.50*back/3.35;
+    const pitch=.34+(3.35-back)*.14,cp=Math.cos(pitch),sp=Math.sin(pitch);
     const cam=([x,y,z])=>{
       const dx=x-cx,dy=y-cy,dz=z-cz;
       const flat=dx*sin+dz*cos;
@@ -268,3 +268,4 @@ function makeRenderer(canvas) {
   }
   return {draw,pick(x,y){return targets.find(t=>Math.hypot(x-t.x,y-t.y)<=t.r)?.object}};
 }
+
