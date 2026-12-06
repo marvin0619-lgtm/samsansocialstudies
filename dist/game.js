@@ -86,6 +86,33 @@ function switchScreen(screen) {
   window.scrollTo(0, 0);
 }
 
+function restoreCheckpoint(record) {
+  if (!record || record.escaped || !Array.isArray(record.clues) || !Array.isArray(record.solved)
+      || record.clues.length !== rooms.length || record.solved.length !== rooms.length) return;
+  const restoredClues = [];
+  const restoredSolved = [];
+  let previousComplete = true;
+  for(let index=0;index<rooms.length;index++){
+    const available=record.clues[index], completed=record.solved[index];
+    if(!Array.isArray(available)||!Array.isArray(completed)||available.length!==10
+        || new Set(available).size!==10 || new Set(completed).size!==completed.length
+        || available.some(id=>!Number.isInteger(id)||id<0||id>=props[index].length)
+        || completed.some(id=>!available.includes(id)) || (!previousComplete&&completed.length))return;
+    restoredClues.push(new Set(available));
+    restoredSolved.push(new Set(completed));
+    previousComplete = previousComplete && completed.length===10;
+  }
+  clues=restoredClues;
+  solved=restoredSolved;
+  const incomplete=solved.findIndex(set=>set.size<10);
+  roomIndex=incomplete<0?rooms.length:incomplete;
+  questionIndex=roomIndex===rooms.length?0:solved[roomIndex].size;
+}
+
+function saveCheckpoint(escaped=false) {
+  studentAccount.save(student,{clues:clues.map(value=>[...value]),solved:solved.map(value=>[...value]),escaped});
+}
+
 function renderRoute() {
   document.body.style.setProperty("--room", room()?.color ?? "#95f2ce");
   const route = $("mini-route");
@@ -252,6 +279,7 @@ function frame(now) {
     walk(dt);
     if (roomIndex === 4 && player.z >= 63.45 && Math.abs(player.x)<1.35) {
       $("result").textContent = student + "번 학생이 네 방의 문제 40개를 모두 해결하고 정문을 통과했어요.";
+      saveCheckpoint(true);
       switchScreen(finish);
       finish.querySelector("h1").focus();
       return;
@@ -453,8 +481,9 @@ function hintsFor(q) {
 
 $("join").addEventListener("submit", event => {
   event.preventDefault();
+  if(!studentAccount.canStart()) return;
   student = $("student").value.trim();
-  if (!/^[0-9]{1,12}$/.test(student)) return;
+  if(!/^[0-9]{1,12}$/.test(student))return;
   roomIndex = 0;
   questionIndex = 0;
   switchScreen(game);
@@ -462,16 +491,21 @@ $("join").addEventListener("submit", event => {
   props = makeProps();
   clues = props.map(entries => new Set(shuffled(entries.map(object=>object.id)).slice(0,10)));
   solved = rooms.map(()=>new Set());
+  const saved=studentAccount.progress();
+  if(saved?.student_number===student)restoreCheckpoint(saved.checkpoint);
   activeObject = null;
   pressed.clear();
-  Object.assign(player,{x:0,z:2.15,yaw:0,moving:false,lean:0});
+  const destination=layouts[roomIndex];
+  const nearCheckpoint=(roomIndex>0||questionIndex>0)?(destination?.z??62)-3:2.15;
+  Object.assign(player,{x:0,z:nearCheckpoint,yaw:0,moving:false,lean:0});
   cancelWalk();
   lastFrame = null;
   currentRoom = -2;
   navigationText = "";
   objectText = "";
   renderedPose = "";
-  $("explore-message").textContent = "바닥이나 열린 문을 클릭해 화장실로 가세요.";
+  $("save-status").textContent = "";
+  $("explore-message").textContent = destination ? "바닥이나 열린 문을 클릭해 " + room().name + " 문으로 가세요." : "중앙 복도 끝 정문까지 걸어가세요.";
   renderRoute();
   canvas.focus({preventScroll:true});
   requestAnimationFrame(frame);
@@ -538,12 +572,14 @@ $("ack").addEventListener("click", () => {
     $("explore-message").textContent = "단서를 해결했어요. 다른 물건을 찾아보세요.";
   }
   renderRoute();
+  saveCheckpoint();
   canvas.focus({preventScroll:true});
 });
 
 $("restart").addEventListener("click", () => {
   student = "";
   $("join").reset();
+  $("student").value=studentAccount.progress()?.student_number??"";
   switchScreen(start);
   $("student").focus();
 });
