@@ -1,0 +1,34 @@
+﻿<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="삼산중학교의 네 방을 탐색하고 교과서 단서를 풀어 탈출하세요."><title>자정의 삼산중학교</title><link rel="stylesheet" href="style.css"><script defer src="questions.js"></script><script defer src="scenes.js"></script><script defer src="game.js"></script></head>
+<body>
+<header class="mast"><div class="brand"><span class="moon" aria-hidden="true">◕</span><span>자정의 삼산중학교</span></div><div class="clock-case"><span></span> 00:00 <small>자정</small></div></header>
+<main>
+<section id="start">
+<div class="intro"><div><h1>불 꺼진 <em>삼산중학교</em></h1><p class="lead">떨어진 단서를 따라 네 개의 문을 열고 정문으로 탈출하세요.</p></div><form id="join" class="entry"><label for="student">학번</label><div class="join-row"><input id="student" name="student" type="text" inputmode="numeric" pattern="[0-9]+" maxlength="12" placeholder="학번 입력" required autocomplete="off"><button class="primary">학교 들어가기</button></div></form></div>
+<section class="map" aria-labelledby="map-title">
+<div class="map-head"><div><h2 id="map-title">학교 전체 지도</h2><p>현관에서 출발해 번호 순서대로 이동하세요.</p></div><span class="compass" aria-label="위쪽이 북쪽">▲<br>N</span></div>
+<div class="floorplan"><div class="floor-row" id="upper"></div><div class="hall"><span>연결 복도</span></div><div class="floor-row" id="lower"></div><div class="entrance"><span>출발 · 현관</span><span>탈출 · 정문</span></div></div>
+<div class="map-foot"><ol id="route" aria-label="탈출 순서"></ol></div>
+</section>
+<p class="rules"><b>탈출 규칙</b> 방에서 빛나는 물건을 클릭하세요. 방마다 10문제를 맞혀야 문이 열립니다. 오답마다 힌트를 최대 5개까지 받고, 3분이 지나면 귀신이 나타납니다.</p>
+</section>
+<section id="game" hidden>
+<div class="play-head"><div><p class="eyebrow" id="room-index"></p><h1 id="room-name" tabindex="-1"></h1><p id="room-topic" class="lead"></p></div><ol class="mini-route" id="mini-route" aria-label="탈출 경로"></ol></div>
+<div class="stage"><div class="stage-view" id="scene"><canvas id="room-canvas" width="960" height="540" aria-hidden="true"></canvas><div id="hotspots" aria-label="방 안의 물건"></div></div><aside class="stage-hud"><div><p class="eyebrow" id="total"></p><p id="target-label" class="target-label" aria-live="polite"></p></div><p id="explore-message">빛나는 물건을 클릭해 단서를 조사하세요.</p></aside></div>
+</section>
+<section id="finish" class="finish" hidden><p class="eyebrow">정문 개방</p><div class="finish-icon" aria-hidden="true">▥</div><h1 tabindex="-1">학교 탈출 성공!</h1><p id="result" class="lead"></p><button class="primary" id="restart">학교 지도로 돌아가기</button></section>
+</main>
+<footer>비상교육 중등 사회 ② · 국제 사회와 국제 정치 / 더불어 사는 세계</footer>
+<dialog id="quiz" class="quiz" aria-labelledby="prompt">
+<div class="quiz-head"><span id="counter"></span><div class="quiz-tools"><div class="timer" id="timer" role="timer" aria-label="남은 시간">03:00</div><button id="close-quiz" class="secondary" type="button">방 둘러보기</button></div></div>
+<progress id="progress" max="10" value="0" aria-label="현재 방에서 맞힌 문제 수"></progress>
+<p id="source" class="source"></p><p id="question-type" class="eyebrow"></p><h2 id="prompt" tabindex="-1"></h2>
+<div id="example" class="example" hidden><strong>교과서 사례 자료</strong><p id="example-text"></p></div>
+<form id="answer-form" aria-labelledby="prompt"><div id="answer-fields"></div><button class="primary" id="submit">정답 확인</button></form>
+<p id="feedback" role="status"></p><ol id="hint-list" aria-label="받은 힌트"></ol>
+</dialog>
+<dialog id="encounter" aria-labelledby="encounter-title" aria-describedby="ghost-text">
+<div class="encounter-art" aria-hidden="true"><div class="ghost"><div class="ghost-mark" id="ghost-prop"></div><span class="eye left"></span><span class="eye right"></span><span class="mouth"></span></div></div>
+<p id="ghost-name" class="eyebrow"></p><h2 id="encounter-title"></h2><p id="ghost-text"></p><button class="primary" id="ack" autofocus></button>
+</dialog>
+</body></html>
