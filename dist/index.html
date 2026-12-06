@@ -1,10 +1,10 @@
 ﻿<!doctype html>
-<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="삼산중학교의 네 방을 탐색하고 교과서 단서를 풀어 탈출하세요."><title>자정의 삼산중학교</title><link rel="stylesheet" href="style.css"><script defer src="questions.js"></script><script defer src="scenes.js"></script><script defer src="game.js"></script></head>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="삼산중학교의 네 방을 탐색하고 교과서 단서를 풀어 탈출하세요."><title>자정의 삼산중학교</title><link rel="stylesheet" href="style.css"><script defer src="auth-config.js"></script><script defer src="auth.js"></script><script defer src="questions.js"></script><script defer src="scenes.js"></script><script defer src="game.js"></script></head>
 <body>
 <header class="mast"><div class="brand"><span class="moon" aria-hidden="true">◕</span><span>자정의 삼산중학교</span></div><div class="clock-case"><span></span> 00:00 <small>자정</small></div></header>
 <main>
 <section id="start">
-<div class="intro"><div><h1>불 꺼진 <em>삼산중학교</em></h1><p class="lead">가고 싶은 곳을 클릭해 한밤중의 학교를 탐색하세요.</p></div><form id="join" class="entry"><label for="student">학번</label><div class="join-row"><input id="student" name="student" type="text" inputmode="numeric" pattern="[0-9]+" maxlength="12" placeholder="학번 입력" required autocomplete="off"><button class="primary">학교 들어가기</button></div></form></div>
+<div class="intro"><div><h1>불 꺼진 <em>삼산중학교</em></h1><p class="lead">가고 싶은 곳을 클릭해 한밤중의 학교를 탐색하세요.</p></div><div class="entry"><div id="account" class="account"><p id="account-status" role="status">Google 로그인 연결 중…</p><button type="button" id="google-sign-in" class="primary" disabled>Google로 로그인</button><button type="button" id="google-sign-out" class="secondary" hidden>로그아웃</button></div><form id="join" hidden><label for="student">학번</label><div class="join-row"><input id="student" name="student" type="text" inputmode="numeric" pattern="[0-9]+" maxlength="12" placeholder="학번 입력" required autocomplete="off"><button class="primary">학교 들어가기</button></div></form></div></div>
 <section class="map" aria-labelledby="map-title">
 <div class="map-head"><div><h2 id="map-title">학교 전체 지도</h2><p>현관에서 출발해 번호 순서대로 이동하세요.</p></div><span class="compass" aria-label="위쪽이 북쪽">▲<br>N</span></div>
 <div class="floorplan"><figure class="painted-map">
@@ -19,7 +19,7 @@
 <section id="game" hidden>
 <div class="play-head"><div><p class="eyebrow" id="room-index"></p><h1 id="room-name" tabindex="-1"></h1><p id="room-topic" class="lead"></p></div><ol class="mini-route" id="mini-route" aria-label="탈출 경로"></ol></div>
 <div class="stage"><div class="stage-view" id="scene"><canvas id="room-canvas" width="960" height="540" aria-label="캐릭터를 따라가는 3D 학교 탐색 화면" tabindex="0"></canvas><span class="scene-clock" aria-hidden="true">00:00</span><div id="direction" class="direction"></div></div>
-<aside class="stage-hud"><div><p class="eyebrow" id="total"></p><p id="target-label" class="target-label"></p><p id="explore-message" role="status"></p></div><button class="primary" type="button" id="inspect" disabled>가까운 물건 조사</button></aside>
+<aside class="stage-hud"><div><p class="eyebrow" id="total"></p><p id="target-label" class="target-label"></p><p id="explore-message" role="status"></p><p id="save-status" class="eyebrow" role="status"></p></div><button class="primary" type="button" id="inspect" disabled>가까운 물건 조사</button></aside>
 <div class="controls"><p><b>클릭</b> 바닥·문으로 이동 / 물건 조사 <span>·</span> <b>드래그</b> 둘러보기</p><div class="move-pad" id="move-pad" aria-label="시점 조작"><button type="button" data-key="turnleft" aria-label="시점 왼쪽으로 돌리기">↶</button><button type="button" data-key="turnright" aria-label="시점 오른쪽으로 돌리기">↷</button></div></div></div>
 </section>
 <section id="finish" class="finish" hidden><p class="eyebrow">정문 개방</p><div class="finish-icon" aria-hidden="true">▥</div><h1 tabindex="-1">학교 탈출 성공!</h1><p id="result" class="lead"></p><button class="primary" id="restart">학교 지도로 돌아가기</button></section>
